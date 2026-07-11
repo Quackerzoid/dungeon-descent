@@ -266,11 +266,10 @@ func _on_node_pressed(node: Dictionary) -> void:
 			_refresh()
 
 
-## rest/shop/treasure/event scenes don't exist yet (later tasks). Until then,
-## warn and mark the node cleared so the run can keep moving — no gold/XP is
-## granted here since node-clear rewards for these types are Task 18 scope.
-## TODO(Task 18): replace this fallback with real rest/shop/treasure/event
-## scenes and their proper reward hooks.
+## rest/shop/treasure/event scenes now exist (Task 17) and are navigated to
+## directly; their own scripts grant node-clear XP and return here. The
+## file_exists guard is kept as a defensive fallback in case a scene file is
+## ever missing (e.g. a stripped export), so the run doesn't hard-lock.
 func _resolve_non_combat_node(node_type: String, scene_path: String) -> void:
 	if FileAccess.file_exists(scene_path):
 		RunState.goto_scene(scene_path)
