@@ -601,13 +601,15 @@ XP is earned into a shared Party XP Pool. When the threshold is hit, all players
 
 There are five playable classes, each with a distinct identity, stat distribution, and role within the party.
 
-| Class | Identity | Fixed Primary Stats | Player Controlled |
-|---|---|---|---|
-| **Warrior** | Pure physical powerhouse, tanky damage dealer | Strength, Endurance | Dexterity |
-| **Archer** | Dexterity-based ranged fighter, precise and evasive | Dexterity | Strength |
-| **Mage** | Pure Arcana caster, master of elemental combos | Arcana | Resolve |
-| **Priest** | Support and Resolve specialist, healer and buffer | Resolve, Arcana | Endurance |
-| **Paladin** | Holy hybrid — flexible physical build with magical foundation | Arcana, Resolve | Strength or Dexterity |
+Stat allocation at character creation is fully free — every class starts all five primary stats at the floor and the player distributes the entire points budget however they like, with no stat locked to any class. The table below lists suggested stats per class purely as guidance: a starting point that expresses the class's identity, which the player is free to follow, ignore, or partially adopt.
+
+| Class | Identity | Suggested Stats |
+|---|---|---|
+| **Warrior** | Pure physical powerhouse, tanky damage dealer | Strength, Endurance |
+| **Archer** | Dexterity-based ranged fighter, precise and evasive | Dexterity |
+| **Mage** | Pure Arcana caster, master of elemental combos | Arcana |
+| **Priest** | Support and Resolve specialist, healer and buffer | Resolve, Arcana |
+| **Paladin** | Holy hybrid — flexible physical build with magical foundation | Arcana, Resolve |
 
 ### Warrior
 Pure physical powerhouse. High Strength and Endurance, low Arcana. Gets in close and hits hard, soaks up damage for the party.

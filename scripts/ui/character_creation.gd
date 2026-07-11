@@ -1,6 +1,12 @@
 extends Control
 ## Character creation (Task 15) — pick a class, allocate stats within a fixed
 ## budget, name the character, then begin the run.
+##
+## Stat allocation is fully free: every class starts all five stats at 1 and
+## the player distributes the entire budget. ClassData.fixed_stats is purely
+## advisory — a "suggested" starting point shown on each class card and
+## optionally applied in one click via the "Use suggested" button — it never
+## locks a stat from being edited.
 
 const MAP_SCENE := "res://scenes/map_view.tscn"
 const TOTAL_BUDGET := 25
@@ -27,7 +33,7 @@ const STAT_FIELDS := {
 var _class_ids: Array[String] = []
 var _selected_class_id: String = ""
 var _allocated: Dictionary = {}  # stat_code -> int
-var _fixed_stats: Dictionary = {}  # stat_code -> int, for the selected class
+var _suggested_stats: Dictionary = {}  # stat_code -> int, advisory hint for the selected class
 
 var _name_edit: LineEdit
 var _class_list_box: VBoxContainer
@@ -157,15 +163,24 @@ func _make_class_card(cd: ClassData) -> Control:
 	desc_label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
 	v.add_child(desc_label)
 
-	var fixed_bits: Array[String] = []
-	for code in STAT_CODES:
-		if cd.fixed_stats.has(code):
-			fixed_bits.append("%s %d (locked)" % [STAT_LABELS[code], cd.fixed_stats[code]])
-	if not fixed_bits.is_empty():
-		var fixed_label := Label.new()
-		fixed_label.text = ", ".join(fixed_bits)
-		fixed_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(fixed_label)
+	if not cd.fixed_stats.is_empty():
+		var suggested_bits: Array[String] = []
+		for code in STAT_CODES:
+			if cd.fixed_stats.has(code):
+				suggested_bits.append("%s %d" % [code.to_upper(), int(cd.fixed_stats[code])])
+
+		var suggest_label := Label.new()
+		suggest_label.text = "Suggested: " + ", ".join(suggested_bits)
+		suggest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		suggest_label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
+		suggest_label.add_theme_font_size_override("font_size", 12)
+		v.add_child(suggest_label)
+
+		var suggest_btn := Button.new()
+		suggest_btn.text = "Use suggested"
+		suggest_btn.add_theme_font_size_override("font_size", 12)
+		suggest_btn.pressed.connect(_on_use_suggested_pressed.bind(cd.id))
+		v.add_child(suggest_btn)
 
 	return card
 
@@ -180,14 +195,29 @@ func _on_class_card_input(event: InputEvent, class_id: String) -> void:
 func _select_class(class_id: String) -> void:
 	_selected_class_id = class_id
 	var cd: ClassData = ContentDB.get_class_data(class_id)
-	_fixed_stats = cd.fixed_stats.duplicate() if cd != null else {}
+	_suggested_stats = cd.fixed_stats.duplicate() if cd != null else {}
 
+	# Stat allocation is fully free — every stat always starts at the floor,
+	# regardless of the class's suggested stats.
 	_allocated = {}
 	for code in STAT_CODES:
-		_allocated[code] = _fixed_stats[code] if _fixed_stats.has(code) else STAT_MIN
+		_allocated[code] = STAT_MIN
 
 	_rebuild_class_cards()
 	_build_allocator()
+	_refresh()
+
+
+func _on_use_suggested_pressed(class_id: String) -> void:
+	if _selected_class_id != class_id:
+		_select_class(class_id)
+	_apply_suggested_stats()
+
+
+func _apply_suggested_stats() -> void:
+	for code in STAT_CODES:
+		var suggested: int = int(_suggested_stats[code]) if _suggested_stats.has(code) else STAT_MIN
+		_allocated[code] = clampi(suggested, STAT_MIN, STAT_MAX)
 	_refresh()
 
 
@@ -262,26 +292,16 @@ func _make_stat_row(code: String) -> Control:
 	row.add_child(plus)
 	_stat_plus_buttons[code] = plus
 
-	if _fixed_stats.has(code):
-		var lock_label := Label.new()
-		lock_label.text = "(locked)"
-		lock_label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
-		row.add_child(lock_label)
-
 	return row
 
 
 func _on_stat_minus(code: String) -> void:
-	if _fixed_stats.has(code):
-		return
 	if int(_allocated[code]) > STAT_MIN:
 		_allocated[code] = int(_allocated[code]) - 1
 		_refresh()
 
 
 func _on_stat_plus(code: String) -> void:
-	if _fixed_stats.has(code):
-		return
 	if int(_allocated[code]) < STAT_MAX and _remaining() > 0:
 		_allocated[code] = int(_allocated[code]) + 1
 		_refresh()
@@ -295,9 +315,8 @@ func _refresh() -> void:
 
 	for code in STAT_CODES:
 		_stat_value_labels[code].text = str(_allocated[code])
-		var locked := _fixed_stats.has(code)
-		_stat_minus_buttons[code].disabled = locked or int(_allocated[code]) <= STAT_MIN
-		_stat_plus_buttons[code].disabled = locked or int(_allocated[code]) >= STAT_MAX or remaining <= 0
+		_stat_minus_buttons[code].disabled = int(_allocated[code]) <= STAT_MIN
+		_stat_plus_buttons[code].disabled = int(_allocated[code]) >= STAT_MAX or remaining <= 0
 
 	_preview_label.text = _preview_text()
 	_begin_btn.disabled = remaining != 0
