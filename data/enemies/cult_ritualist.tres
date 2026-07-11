@@ -6,14 +6,14 @@
 script = ExtResource("1_oujai")
 id = "cult_ritualist"
 display_name = "Cult Ritualist"
-max_hp = 18
+max_hp = 16
 strength = 3
 dexterity = 4
 endurance = 4
 arcana = 8
 resolve = 8
-attack_dice_count = 2
-attack_dice_sides = 4
+attack_dice_count = 1
+attack_dice_sides = 6
 attack_flat = 0
 damage_type = "corrupt"
 dr = 0

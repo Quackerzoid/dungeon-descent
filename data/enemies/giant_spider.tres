@@ -6,14 +6,14 @@
 script = ExtResource("1_keo0n")
 id = "giant_spider"
 display_name = "Giant Spider"
-max_hp = 24
+max_hp = 14
 strength = 6
-dexterity = 8
+dexterity = 6
 endurance = 6
 arcana = 1
 resolve = 4
 attack_dice_count = 1
-attack_dice_sides = 8
+attack_dice_sides = 6
 attack_flat = 0
 damage_type = "pierce"
 dr = 1

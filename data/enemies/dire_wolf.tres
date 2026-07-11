@@ -6,14 +6,14 @@
 script = ExtResource("1_qfi77")
 id = "dire_wolf"
 display_name = "Dire Wolf"
-max_hp = 14
+max_hp = 12
 strength = 7
 dexterity = 7
 endurance = 6
 arcana = 1
 resolve = 5
 attack_dice_count = 1
-attack_dice_sides = 8
+attack_dice_sides = 6
 attack_flat = 0
 damage_type = "slash"
 dr = 0

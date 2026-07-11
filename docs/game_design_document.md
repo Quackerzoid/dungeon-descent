@@ -1271,17 +1271,17 @@ Solo-balanced stat blocks for every Floor 1 enemy from §23. Format: HP / Streng
 | Enemy | HP | STR | DEX | END | ARC | RES | Attack | DR | XP | Gold |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Goblin Warrior | 8 | 5 | 6 | 4 | 1 | 3 | 1d6 slash | 0 | 10 | 3-6 |
-| Goblin Berserker | 10 | 7 | 5 | 4 | 1 | 2 | 1d8 slash | 0 | 10 | 4-7 |
-| Goblin Archer | 6 | 3 | 8 | 3 | 1 | 3 | 1d6 pierce | 0 | 10 | 3-6 |
+| Goblin Berserker | 10 | 7 | 5 | 4 | 1 | 2 | 1d6 slash | 0 | 10 | 4-7 |
+| Goblin Archer | 6 | 3 | 7 | 3 | 1 | 3 | 1d6 pierce | 0 | 10 | 3-6 |
 | Goblin Shaman | 7 | 2 | 5 | 3 | 7 | 5 | 1d4 blunt; Ignite | 0 | 10 | 5-8 |
-| Goblin Brute | 16 | 8 | 3 | 7 | 1 | 3 | 1d10 blunt | 1 | 10 | 5-9 |
+| Goblin Brute | 16 | 8 | 3 | 7 | 1 | 3 | 1d8 blunt | 1 | 10 | 5-9 |
 | Giant Rat | 5 | 3 | 7 | 3 | 1 | 2 | 1d4 pierce + Bleeding on crit | 0 | 10 | 1-3 |
 | Wolf | 9 | 6 | 7 | 5 | 1 | 4 | 1d6 slash | 0 | 10 | 2-4 |
-| Dire Wolf | 14 | 7 | 7 | 6 | 1 | 5 | 1d8 slash + Bleeding on hit roll ≥ defender+5 | 0 | 10 | 4-7 |
-| Bear | 20 | 9 | 4 | 8 | 1 | 5 | 1d10+2 slash | 1 | 10 | 5-8 |
+| Dire Wolf | 12 | 7 | 7 | 6 | 1 | 5 | 1d6 slash + Bleeding on hit roll ≥ defender+5 | 0 | 10 | 4-7 |
+| Bear | 16 | 8 | 4 | 8 | 1 | 5 | 1d10 slash | 1 | 10 | 5-8 |
 | Snake | 6 | 3 | 8 | 3 | 1 | 2 | 1d4 pierce + Poison on hit | 0 | 10 | 2-4 |
 | Cultist Initiate | 8 | 5 | 5 | 4 | 3 | 5 | 1d6 slash | 0 | 10 | 3-6 |
-| Cultist Zealot | 11 | 7 | 4 | 5 | 2 | 6 | 1d8 slash | 0 | 10 | 4-7 |
+| Cultist Zealot | 10 | 7 | 4 | 5 | 2 | 6 | 1d6 slash | 0 | 10 | 4-7 |
 | Cultist Acolyte | 7 | 2 | 4 | 3 | 6 | 6 | Ember Bolt (1d6 fire) | 0 | 10 | 4-7 |
 | Cultist Hexer | 8 | 2 | 5 | 3 | 7 | 7 | 1d4 arcane + drains 1 Resolve on hit | 0 | 10 | 5-8 |
 
@@ -1290,19 +1290,19 @@ Solo-balanced stat blocks for every Floor 1 enemy from §23. Format: HP / Streng
 
 | Enemy | HP | STR | DEX | END | ARC | RES | Attack | DR | Gold |
 |---|---|---|---|---|---|---|---|---|---|
-| Giant Spider | 24 | 6 | 8 | 6 | 1 | 4 | 1d8 pierce + Poison on hit | 1 | 10-15 |
-| Giant Centipede | 20 | 7 | 9 | 5 | 1 | 3 | 1d6 × 2 attacks + Bleeding | 1 | 10-15 |
-| Cult Ritualist | 18 | 3 | 4 | 4 | 8 | 8 | 2d4 corrupt + drains 1d4 Resolve every 3rd turn | 0 | 12-18 |
+| Giant Spider | 14 | 6 | 6 | 6 | 1 | 4 | 1d6 pierce + Poison on hit | 1 | 10-15 |
+| Giant Centipede | 12 | 7 | 7 | 5 | 1 | 3 | 1d4 × 2 attacks + Bleeding | 1 | 10-15 |
+| Cult Ritualist | 16 | 3 | 4 | 4 | 8 | 8 | 1d6 corrupt + drains 1d4 Resolve every 3rd turn | 0 | 12-18 |
 
 ### Bosses
 *XP 100 each, gold 30-50.*
 
 | Boss | HP | STR | DEX | END | ARC | RES | Attack | DR | Signature Ability |
 |---|---|---|---|---|---|---|---|---|---|
-| Goblin King | 40 | 7 | 6 | 6 | 3 | 6 | 1d8+2 slash | 1 | Summons 1 Goblin Warrior (max 2 alive) each turn as a Bonus Action |
-| Ogre | 55 | 10 | 3 | 9 | 1 | 4 | 2d8+3 blunt | 1 | Every 3rd turn telegraphs, then next turn deals 3d8 (defenders get +3 to their evade roll for half damage) |
-| Giant Wolf | 38 | 8 | 9 | 6 | 1 | 5 | 1d10+2 slash + Bleeding on hit | 0 | Defence rolls use the full Dexterity modifier (not halved per §3) |
-| Corrupted Knight | 45 | 8 | 4 | 8 | 5 | 8 | 1d10+2 slash + 1 Resolve drain on hit | 3 | High Endurance, applies Resolve drain on every successful hit |
+| Goblin King | 36 | 7 | 6 | 6 | 3 | 6 | 1d8+1 slash | 1 | Summons 1 Goblin Warrior (max 2 alive) each turn as a Bonus Action |
+| Ogre | 40 | 9 | 3 | 9 | 1 | 4 | 2d6+2 blunt | 1 | Every 3rd turn telegraphs, then next turn deals 3d8 (defenders get +3 to their evade roll for half damage) |
+| Giant Wolf | 30 | 8 | 7 | 6 | 1 | 5 | 1d10+1 slash + Bleeding on hit | 0 | Defence rolls use the full Dexterity modifier (not halved per §3) |
+| Corrupted Knight | 36 | 8 | 4 | 8 | 5 | 8 | 1d10+1 slash + 1 Resolve drain on hit | 2 | High Endurance, applies Resolve drain on every successful hit |
 
 ---
 

@@ -6,14 +6,14 @@
 script = ExtResource("1_ag52s")
 id = "giant_centipede"
 display_name = "Giant Centipede"
-max_hp = 20
+max_hp = 12
 strength = 7
-dexterity = 9
+dexterity = 7
 endurance = 5
 arcana = 1
 resolve = 3
 attack_dice_count = 2
-attack_dice_sides = 6
+attack_dice_sides = 4
 attack_flat = 0
 damage_type = "slash"
 dr = 1

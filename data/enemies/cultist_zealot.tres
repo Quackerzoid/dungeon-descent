@@ -6,14 +6,14 @@
 script = ExtResource("1_i4q8p")
 id = "cultist_zealot"
 display_name = "Cultist Zealot"
-max_hp = 11
+max_hp = 10
 strength = 7
 dexterity = 4
 endurance = 5
 arcana = 2
 resolve = 6
 attack_dice_count = 1
-attack_dice_sides = 8
+attack_dice_sides = 6
 attack_flat = 0
 damage_type = "slash"
 dr = 0
