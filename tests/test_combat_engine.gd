@@ -301,3 +301,22 @@ func test_crit_restores_resolve_and_fumble_drains():
 	var before2: int = p.resolve.value
 	e.player_attack(g)
 	assert_eq(p.resolve.value, before2 - 1, "fumble -1 resolve")
+
+## Regression for the DR double-count bug (GDD §27 Corrupted Knight DR 3
+## became 6): total_dr() must not add enemy_data.dr on top of the `dr` field
+## EncounterBuilder already copied onto the Combatant.
+func test_total_dr_does_not_double_count_enemy_data_dr():
+	var e := Combatant.new()
+	e.dr = 3
+	var ed := EnemyData.new()
+	ed.dr = 3
+	e.enemy_data = ed
+	assert_eq(e.total_dr(), 3, "enemy dr must not be counted twice")
+
+func test_total_dr_sums_base_dr_and_armour_dr():
+	var p := _mk_player()
+	p.dr = 1
+	var armour := ArmourData.new()
+	armour.dr = 2
+	p.armour = armour
+	assert_eq(p.total_dr(), 3, "player total_dr sums base dr + armour dr")

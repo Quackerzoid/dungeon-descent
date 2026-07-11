@@ -4,7 +4,7 @@ extends Control
 ## choice also refills spell slots to max. Continue returns to the map.
 
 const MAP_SCENE := "res://scenes/map_view.tscn"
-const NODE_CLEAR_XP := 10
+const NODE_CLEAR_XP := 15
 const SHEPHERD_CLASS_ID := "priest"
 const BASE_PERCENT := 50
 const SHEPHERD_BONUS_PERCENT := 10

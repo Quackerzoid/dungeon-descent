@@ -5,7 +5,7 @@ extends Control
 ## higher rarities exist (GDD §28: Uncommon 60g, Rare 140g).
 
 const MAP_SCENE := "res://scenes/map_view.tscn"
-const NODE_CLEAR_XP := 10
+const NODE_CLEAR_XP := 15
 const GEAR_PRICE := 25  # TODO: rarity-based pricing (Uncommon 60, Rare 140) once higher tiers exist
 const FULL_HEAL_PRICE := 40
 const RESOLVE_RESTORE_PRICE := 50
@@ -58,7 +58,12 @@ func _roll_stock() -> void:
 	for id in armour_ids:
 		_stock.append({"kind": "armour", "id": id, "price": GEAR_PRICE})
 
-	var consumable_ids: Array = _sample_without_replacement(dice, ContentDB.consumables.keys(), 3)
+	# "scroll_elements" is a no-op purchase until the spell-select flow exists
+	# (see data/consumables/scroll_elements.tres TODO) — excluded until
+	# spell-select flow exists.
+	var consumable_pool: Array = ContentDB.consumables.keys()
+	consumable_pool.erase("scroll_elements")
+	var consumable_ids: Array = _sample_without_replacement(dice, consumable_pool, 3)
 	for id in consumable_ids:
 		var c: ConsumableData = ContentDB.get_consumable(id)
 		_stock.append({"kind": "consumable", "id": id, "price": c.price if c != null else 0})

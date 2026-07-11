@@ -571,6 +571,8 @@ XP is earned into a shared Party XP Pool. When the threshold is hit, all players
 | Node Clear | 15 XP |
 | Event Node | 10 XP |
 
+*Node Clear applies to all non-event nodes; Event nodes award their own 10 XP instead.*
+
 ### XP Thresholds (Scaling)
 
 | Level | XP Required | Cumulative XP |

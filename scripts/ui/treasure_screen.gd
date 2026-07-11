@@ -6,7 +6,7 @@ extends Control
 ## random weapon/armour (auto-equipped) or a random consumable.
 
 const MAP_SCENE := "res://scenes/map_view.tscn"
-const NODE_CLEAR_XP := 10
+const NODE_CLEAR_XP := 15
 const TRAP_CHANCE_PERCENT := 10
 const GOLD_MIN := 5
 const GOLD_MAX := 12
@@ -128,8 +128,13 @@ func roll_treasure() -> Dictionary:
 			result["kind"] = ""
 			result["id"] = ""
 	else:
-		if not ContentDB.consumables.is_empty():
-			var id: String = dice.pick(ContentDB.consumables.keys())
+		# "scroll_elements" is a no-op pickup until the spell-select flow
+		# exists (see data/consumables/scroll_elements.tres TODO) — excluded
+		# until spell-select flow exists.
+		var consumable_pool: Array = ContentDB.consumables.keys()
+		consumable_pool.erase("scroll_elements")
+		if not consumable_pool.is_empty():
+			var id: String = dice.pick(consumable_pool)
 			RunState.consumables.append(id)
 			result["kind"] = "consumable"
 			result["id"] = id

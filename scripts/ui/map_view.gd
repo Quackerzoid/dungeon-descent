@@ -12,8 +12,6 @@ const SHOP_SCENE := "res://scenes/shop.tscn"
 const TREASURE_SCENE := "res://scenes/treasure.tscn"
 const EVENT_SCENE := "res://scenes/event.tscn"
 
-const NODE_CLEAR_XP := 15
-
 const TYPE_ICONS := {
 	"combat": "⚔",       # crossed swords
 	"elite": "☠",        # skull and crossbones

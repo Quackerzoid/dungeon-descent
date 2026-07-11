@@ -778,7 +778,12 @@ func _show_victory() -> void:
 
 func _roll_drop() -> String:
 	var pool: Array = []
+	# "scroll_elements" is a no-op drop until the spell-select flow exists
+	# (see data/consumables/scroll_elements.tres TODO) — excluded until
+	# spell-select flow exists.
 	for id in ContentDB.consumables:
+		if id == "scroll_elements":
+			continue
 		pool.append({"kind": "consumable", "id": id})
 	for id in ContentDB.weapons:
 		pool.append({"kind": "weapon", "id": id})

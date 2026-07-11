@@ -68,6 +68,8 @@ func start_run(new_class_id: String, allocated_stats: StatBlock, seed_value: int
 	pending_level_up = false
 	pending_level_up_hp_gain = 0
 	pending_level_up_slot_gain = 0
+	pending_encounter = []
+	pending_node_type = "combat"
 
 	var class_data: ClassData = ContentDB.get_class_data(class_id)
 
