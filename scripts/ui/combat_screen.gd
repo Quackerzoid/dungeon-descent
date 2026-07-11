@@ -7,6 +7,10 @@ const MAP_SCENE := "res://scenes/map_view.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const RUN_END_SCENE := "res://scenes/run_end.tscn"
 
+# Preloaded (rather than relying on class_name resolution) so headless -s
+# runs work before the editor has rebuilt the global class cache.
+const Sprites := preload("res://scripts/ui/sprite_db.gd")
+
 const NODE_CLEAR_XP := 15
 const DROP_CHANCE_PERCENT := 30
 
@@ -16,6 +20,15 @@ const CATEGORY_TINTS := {
 	"cultists": Color(0.36, 0.20, 0.42),
 }
 const BOSS_TINT := Color(0.38, 0.08, 0.08)
+const PLAYER_TINT := Color(0.20, 0.32, 0.45)
+
+# Battlefield sprites (Task 21): 32x32 pack art rendered at 3x, nearest-
+# neighbour filtered. SpriteDB resolves textures; null falls back to the
+# tinted ColorRect placeholders above.
+const SPRITE_PX := 96  # 32 * 3
+## id used for summoned enemies that carry no enemy_data (goblin_king summons
+## plain Goblin Warriors — see CombatEngine._summon_goblin).
+const SUMMON_FALLBACK_ID := "goblin_warrior"
 
 ## effect_ids that never need an enemy target (self/party or auto-targeted).
 const SELF_TARGET_EFFECTS: Array[String] = [
@@ -132,12 +145,32 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 8)
 	add_child(root)
 
-	# Enemy row (top)
+	# Battlefield (top): player anchored left-of-centre facing right, enemies
+	# in a row right-of-centre facing left. Enemy panels keep their HP bars,
+	# status tags and click-to-target behaviour.
+	var battlefield := HBoxContainer.new()
+	battlefield.custom_minimum_size = Vector2(0, 200)
+	battlefield.add_theme_constant_override("separation", 10)
+	root.add_child(battlefield)
+
+	var left_pad := Control.new()
+	left_pad.custom_minimum_size = Vector2(48, 0)
+	battlefield.add_child(left_pad)
+
+	battlefield.add_child(_make_player_battle_panel())
+
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	battlefield.add_child(gap)
+
 	_enemy_row = HBoxContainer.new()
-	_enemy_row.custom_minimum_size = Vector2(0, 150)
 	_enemy_row.add_theme_constant_override("separation", 10)
-	_enemy_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	root.add_child(_enemy_row)
+	_enemy_row.alignment = BoxContainer.ALIGNMENT_END
+	battlefield.add_child(_enemy_row)
+
+	var right_pad := Control.new()
+	right_pad.custom_minimum_size = Vector2(24, 0)
+	battlefield.add_child(right_pad)
 
 	# Combat log (middle)
 	_log = RichTextLabel.new()
@@ -251,11 +284,8 @@ func _make_enemy_panel(enemy: Combatant) -> Control:
 	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
 
-	var portrait := ColorRect.new()
-	portrait.custom_minimum_size = Vector2(0, 46)
-	portrait.color = _tint_for(enemy)
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(portrait)
+	# Sprite (faces LEFT, towards the player) or tinted placeholder.
+	v.add_child(_make_portrait(_enemy_texture_id(enemy), false, _tint_for(enemy)))
 
 	var name_label := Label.new()
 	name_label.text = enemy.display_name
@@ -282,6 +312,55 @@ func _make_enemy_panel(enemy: Combatant) -> Control:
 		panel.modulate = Color(0.45, 0.45, 0.45)
 		name_label.text += " (slain)"
 	return panel
+
+
+func _make_player_battle_panel() -> Control:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(150, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(v)
+	# Player sprite faces RIGHT, towards the enemies.
+	v.add_child(_make_portrait(RunState.class_id, true, PLAYER_TINT))
+	var name_label := Label.new()
+	name_label.text = _player_display_name()
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(name_label)
+	return panel
+
+
+## Builds a battlefield portrait: the SpriteDB texture for `texture_id` when
+## available (scaled 3x with crisp nearest-neighbour pixels), otherwise the
+## tinted ColorRect placeholder. `face_right` is the direction the combatant
+## should look; SpriteDB.PACK_FACES_LEFT decides whether that needs a flip.
+func _make_portrait(texture_id: String, face_right: bool, tint: Color) -> Control:
+	var tex: Texture2D = Sprites.get_texture(texture_id)
+	if tex != null:
+		var rect := TextureRect.new()
+		rect.texture = tex
+		rect.custom_minimum_size = Vector2(SPRITE_PX, SPRITE_PX)
+		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# Pack sprites face left natively (PACK_FACES_LEFT): flip only when the
+		# wanted facing differs from the native one.
+		rect.flip_h = (face_right == Sprites.PACK_FACES_LEFT)
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return rect
+	var placeholder := ColorRect.new()
+	placeholder.color = tint
+	placeholder.custom_minimum_size = Vector2(SPRITE_PX, SPRITE_PX)
+	placeholder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return placeholder
+
+
+func _enemy_texture_id(enemy: Combatant) -> String:
+	if enemy.enemy_data != null:
+		return enemy.enemy_data.id
+	# Summoned adds have no enemy_data — the only summon today is the goblin
+	# king's Goblin Warrior reinforcement.
+	return SUMMON_FALLBACK_ID
 
 
 func _tint_for(enemy: Combatant) -> Color:
