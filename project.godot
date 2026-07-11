@@ -13,3 +13,8 @@ config_version=5
 config/name="Dungeon Descent"
 config/features=PackedStringArray("4.4", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+ContentDB="*res://scripts/run/content_db.gd"
+RunState="*res://scripts/run/run_state.gd"
