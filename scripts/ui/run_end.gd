@@ -47,57 +47,49 @@ func _build_ui() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	var panel := PanelContainer.new()
+	# Run summary on a paper sheet (Task 27): banner verdict, icon stat rows.
+	var panel := PaperUI.sheet_panel()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(panel)
 
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	v.custom_minimum_size = Vector2(360, 0)
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(420, 0)
 	panel.add_child(v)
 
-	var title := Label.new()
-	title.text = VICTORY_TITLE if RunState.victory else DEFEAT_TITLE
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
-	title.add_theme_font_size_override("font_size", 26)
+	var title := PaperUI.banner_label(VICTORY_TITLE if RunState.victory else DEFEAT_TITLE, 20)
+	if not RunState.victory:
+		title.add_theme_color_override("font_color", PaperUI.INK_RED)
 	v.add_child(title)
 
+	var stats := VBoxContainer.new()
+	stats.add_theme_constant_override("separation", 4)
+	v.add_child(stats)
+	_stat_row(stats, "map", "Nodes visited: %d" % RunState.visited_node_ids.size())
+	_stat_row(stats, "node_combat", "Kills: %d" % RunState.kills)
+	_stat_row(stats, "gold", "Gold: %d" % RunState.gold)
+	_stat_row(stats, "xp", "Level reached: %d" % RunState.level)
+
 	v.add_child(HSeparator.new())
 
-	_stat_label(v, "Nodes visited: %d" % RunState.visited_node_ids.size())
-	_stat_label(v, "Kills: %d" % RunState.kills)
-	_stat_label(v, "Gold: %d" % RunState.gold)
-	_stat_label(v, "Level reached: %d" % RunState.level)
-
-	v.add_child(HSeparator.new())
-
-	var traumas_title := Label.new()
-	traumas_title.text = "Traumas endured:"
-	traumas_title.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
-	v.add_child(traumas_title)
-
+	v.add_child(PaperUI.icon_row("resolve", "Traumas endured:", 22, true))
 	if RunState.traumas.is_empty():
-		_stat_label(v, "None — a clean run.")
+		v.add_child(PaperUI.ink_label("None — a clean run.", true))
 	else:
 		for trauma_id in RunState.traumas:
-			_stat_label(v, "• %s" % _trauma_display_name(trauma_id))
+			var t := PaperUI.ink_label("• %s" % _trauma_display_name(trauma_id))
+			t.add_theme_color_override("font_color", PaperUI.INK_RED)
+			v.add_child(t)
 
-	v.add_child(HSeparator.new())
-
-	var menu_btn := Button.new()
-	menu_btn.text = "Return to Main Menu"
-	menu_btn.custom_minimum_size = Vector2(0, 40)
-	menu_btn.pressed.connect(_on_menu_pressed)
+	var menu_btn := PaperUI.paper_button("Return to Main Menu", _on_menu_pressed, Vector2(240, 42))
+	menu_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(menu_btn)
 
 
-func _stat_label(parent: Container, text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(l)
+func _stat_row(parent: Container, icon_id: String, text: String) -> void:
+	parent.add_child(PaperUI.icon_row(icon_id, text, 24, true))
 
 
 func _trauma_display_name(trauma_id: String) -> String:

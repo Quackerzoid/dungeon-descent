@@ -22,6 +22,9 @@ const IDS := [
 	"frost_shard", "deep_chill", "glacial_lance",
 	# HUD / misc
 	"gold", "xp", "hp", "resolve", "shield",
+	# Map node types (Task 27)
+	"node_combat", "node_elite", "node_rest", "node_event",
+	"node_shop", "node_treasure", "node_boss", "map",
 ]
 
 var _fails := 0
@@ -38,7 +41,7 @@ func _check(cond: bool, what: String) -> void:
 func _initialize() -> void:
 	print("Icon check: IconDB.MAP (%d ids)" % IDS.size())
 
-	_check(IDS.size() == 44, "expected id count is 44 (got %d)" % IDS.size())
+	_check(IDS.size() == 52, "expected id count is 52 (got %d)" % IDS.size())
 	_check(IconDB.MAP.size() == IDS.size(),
 		"MAP has no extra/missing entries (MAP=%d, IDS=%d)" % [IconDB.MAP.size(), IDS.size()])
 

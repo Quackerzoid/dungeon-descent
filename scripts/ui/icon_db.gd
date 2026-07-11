@@ -72,6 +72,15 @@ const MAP: Dictionary = {
 	"hp":                659,   # red heart
 	"resolve":           660,   # brain
 	"shield":            2113,  # round wooden shield (warrior offhand)
+	# --- Map node types (Task 27; verified visually from contact sheets) ----
+	"node_combat":       729,   # crossed grey swords
+	"node_elite":        673,   # skull and crossbones
+	"node_rest":         911,   # campfire on stones
+	"node_event":        13,    # orange question mark
+	"node_shop":         158,   # brown coin pouch
+	"node_treasure":     6,     # closed wooden chest
+	"node_boss":         1292,  # large menacing skull face
+	"map":               308,   # parchment map with diamond marker
 }
 
 

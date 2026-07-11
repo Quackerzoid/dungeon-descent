@@ -53,50 +53,48 @@ func _build_ui() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	var panel := PanelContainer.new()
+	# Paper storybook page (Task 27): banner title, ink body, paper choices.
+	var panel := PaperUI.sheet_panel()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(panel)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
 
-	_title_label = Label.new()
-	_title_label.text = _event.get("title", "")
-	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
+	_title_label = PaperUI.banner_label(_event.get("title", ""), 20)
 	v.add_child(_title_label)
 
-	_body_label = Label.new()
-	_body_label.text = _event.get("body", "")
+	_body_label = PaperUI.ink_label(_event.get("body", ""))
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_label.custom_minimum_size = Vector2(360, 0)
+	_body_label.custom_minimum_size = Vector2(420, 0)
 	v.add_child(_body_label)
 
 	_choice_box = VBoxContainer.new()
-	_choice_box.add_theme_constant_override("separation", 6)
+	_choice_box.add_theme_constant_override("separation", 8)
 	v.add_child(_choice_box)
 
 	var choices: Array = _event.get("choices", [])
 	for choice in choices:
-		var btn := Button.new()
+		var btn := PaperUI.paper_button("", _on_choice_pressed.bind(choice), Vector2(0, 40))
 		btn.text = choice.get("label", "")
 		btn.disabled = _choice_disabled(choice)
 		if btn.disabled:
 			btn.text += " (unavailable)"
-		btn.pressed.connect(_on_choice_pressed.bind(choice))
 		_choice_box.add_child(btn)
 
-	_result_label = Label.new()
+	# Outcome on paper, dim sepia ink to read as an aftermath note.
+	_result_label = PaperUI.ink_label("", true)
 	_result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_result_label.custom_minimum_size = Vector2(360, 0)
+	_result_label.custom_minimum_size = Vector2(420, 0)
 	v.add_child(_result_label)
 
-	_continue_btn = Button.new()
-	_continue_btn.text = "Continue"
+	_continue_btn = PaperUI.paper_button("Continue", _on_continue, Vector2(180, 40))
+	_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_continue_btn.disabled = true
-	_continue_btn.pressed.connect(_on_continue)
 	v.add_child(_continue_btn)
 
 

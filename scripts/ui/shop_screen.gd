@@ -15,7 +15,7 @@ var _stock: Array[Dictionary] = []  # {"kind": "weapon"|"armour"|"consumable", "
 var _bought := {}  # index -> true
 var _gold_label: Label
 var _stock_box: VBoxContainer
-var _services_box: VBoxContainer
+var _services_box: HBoxContainer
 var _stock_buttons := {}
 
 
@@ -91,45 +91,69 @@ func _build_ui() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
+	# Centered paper sheet holding the whole shop (Task 27).
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(centre)
+	var panel := PaperUI.sheet_panel()
+	panel.custom_minimum_size = Vector2(640, 0)
+	centre.add_child(panel)
+
 	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 24
-	root.offset_top = 24
-	root.offset_right = -24
-	root.offset_bottom = -24
-	root.add_theme_constant_override("separation", 10)
-	add_child(root)
+	root.add_theme_constant_override("separation", 8)
+	panel.add_child(root)
 
-	var title := Label.new()
-	title.text = "The Merchant's Wares"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
-	root.add_child(title)
+	# Header row: title banner beside the prominent gold banner (coin +
+	# dice-bold amount) — side by side to keep the sheet inside 648px.
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(header)
 
-	_gold_label = Label.new()
-	_gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(_gold_label)
+	var title := PaperUI.banner_label("The Merchant's Wares", 22)
+	var title_box := UITheme.banner_stylebox()
+	title_box.content_margin_top = 24
+	title_box.content_margin_bottom = 36
+	title.add_theme_stylebox_override("normal", title_box)
+	header.add_child(title)
+
+	var gold_banner := PanelContainer.new()
+	var gold_box := UITheme.banner_stylebox()
+	gold_box.content_margin_top = 24
+	gold_box.content_margin_bottom = 36
+	gold_banner.add_theme_stylebox_override("panel", gold_box)
+	gold_banner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	header.add_child(gold_banner)
+	var gold_row := HBoxContainer.new()
+	gold_row.add_theme_constant_override("separation", 8)
+	gold_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	gold_banner.add_child(gold_row)
+	var coin := PaperUI.make_icon("gold", 24)
+	if coin != null:
+		gold_row.add_child(coin)
+	_gold_label = PaperUI.ink_bold_label("", 18)
+	_gold_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gold_row.add_child(_gold_label)
 
 	_stock_box = VBoxContainer.new()
-	_stock_box.add_theme_constant_override("separation", 4)
+	_stock_box.add_theme_constant_override("separation", 6)
 	root.add_child(_stock_box)
 
-	root.add_child(HSeparator.new())
+	root.add_child(PaperUI.ink_label("Services", true))
 
-	_services_box = VBoxContainer.new()
-	_services_box.add_theme_constant_override("separation", 4)
+	_services_box = HBoxContainer.new()
+	_services_box.add_theme_constant_override("separation", 8)
 	root.add_child(_services_box)
 
-	var leave_btn := Button.new()
-	leave_btn.text = "Leave"
-	leave_btn.pressed.connect(_on_leave)
+	var leave_btn := PaperUI.paper_button("Leave", _on_leave, Vector2(180, 40))
+	leave_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root.add_child(leave_btn)
 
 	_refresh()
 
 
 func _refresh() -> void:
-	_gold_label.text = "Gold: %d" % RunState.gold
+	_gold_label.text = "%d gold" % RunState.gold
 
 	for child in _stock_box.get_children():
 		child.queue_free()
@@ -137,35 +161,55 @@ func _refresh() -> void:
 
 	for i in _stock.size():
 		var item: Dictionary = _stock[i]
+		# Stock row as a holder cell: icon, name (bold ink), info (dim ink),
+		# price with coin icon, Buy paper button.
+		var cell := PaperUI.holder_panel()
+		_stock_box.add_child(cell)
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		_stock_box.add_child(row)
+		row.add_theme_constant_override("separation", 10)
+		cell.add_child(row)
 
-		var label := Label.new()
-		label.text = _item_label(item)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(label)
+		var icon := PaperUI.make_icon(item["id"], 32)
+		if icon != null:
+			row.add_child(icon)
 
-		var btn := Button.new()
+		var name_l := PaperUI.ink_bold_label(_item_label(item))
+		name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(name_l)
+
+		var info_l := PaperUI.ink_label(_item_info(item), true)
+		info_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		info_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row.add_child(info_l)
+
+		var price_row := PaperUI.icon_row("gold", "%d" % item["price"], 18, true)
+		price_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(price_row)
+
 		var bought: bool = _bought.get(i, false)
-		btn.text = "Bought" if bought else "Buy (%dg)" % item["price"]
+		var btn := PaperUI.paper_button("Bought" if bought else "Buy", _on_buy.bind(i), Vector2(90, 36))
 		btn.disabled = bought or RunState.gold < item["price"]
-		btn.pressed.connect(_on_buy.bind(i))
+		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(btn)
 		_stock_buttons[i] = btn
 
 	for child in _services_box.get_children():
 		child.queue_free()
 
-	_add_service_button(_services_box, "Full HP restore (%dg)" % FULL_HEAL_PRICE, FULL_HEAL_PRICE, _on_buy_full_heal)
-	_add_service_button(_services_box, "%d%% Resolve restore (%dg)" % [RESOLVE_RESTORE_PERCENT, RESOLVE_RESTORE_PRICE], RESOLVE_RESTORE_PRICE, _on_buy_resolve_restore)
+	_add_service_button(_services_box, "Full HP restore (%dg)" % FULL_HEAL_PRICE, FULL_HEAL_PRICE, _on_buy_full_heal, "hp")
+	_add_service_button(_services_box, "%d%% Resolve restore (%dg)" % [RESOLVE_RESTORE_PERCENT, RESOLVE_RESTORE_PRICE], RESOLVE_RESTORE_PRICE, _on_buy_resolve_restore, "resolve")
 
 
-func _add_service_button(parent: Container, text: String, price: int, handler: Callable) -> void:
-	var btn := Button.new()
-	btn.text = text
+func _add_service_button(parent: Container, text: String, price: int, handler: Callable, icon_id: String = "") -> void:
+	var btn := PaperUI.paper_button(text, handler, Vector2(0, 38))
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if icon_id != "":
+		var tex: Texture2D = IconDB.get_icon(icon_id, 16)
+		if tex != null:
+			btn.icon = tex
+			btn.expand_icon = false
 	btn.disabled = RunState.gold < price
-	btn.pressed.connect(handler)
 	parent.add_child(btn)
 
 
@@ -181,6 +225,19 @@ func _item_label(item: Dictionary) -> String:
 			var c: ConsumableData = ContentDB.get_consumable(item["id"])
 			return "Item: %s" % (c.display_name if c != null else item["id"])
 	return item["id"]
+
+
+## Dim-ink secondary line: dice info for gear, description for consumables.
+func _item_info(item: Dictionary) -> String:
+	match item["kind"]:
+		"weapon":
+			return PaperUI.weapon_info(ContentDB.get_weapon(item["id"]))
+		"armour":
+			return PaperUI.armour_info(ContentDB.get_armour(item["id"]))
+		"consumable":
+			var c: ConsumableData = ContentDB.get_consumable(item["id"])
+			return c.description if c != null else ""
+	return ""
 
 
 # --- Buying ---------------------------------------------------------------

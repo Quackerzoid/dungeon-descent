@@ -14,6 +14,8 @@ const GOLD_MAX := 12
 var _result_label: Label
 var _open_btn: Button
 var _continue_btn: Button
+var _result_box: VBoxContainer
+var _chest_icon: TextureRect
 
 
 func _ready() -> void:
@@ -46,35 +48,43 @@ func _build_ui() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	var panel := PanelContainer.new()
+	# Centered paper card (Task 27): big chest, banner title, reveal rows.
+	var panel := PaperUI.sheet_panel()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(panel)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
 
-	var title := Label.new()
-	title.text = "A treasure chest, half-buried in the dust."
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
-	v.add_child(title)
+	v.add_child(PaperUI.banner_label("A treasure chest, half-buried in the dust.", 18))
 
-	_open_btn = Button.new()
-	_open_btn.text = "Open the chest"
-	_open_btn.pressed.connect(_on_open)
+	_chest_icon = PaperUI.make_icon("node_treasure", 64)
+	if _chest_icon != null:
+		_chest_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(_chest_icon)
+
+	_open_btn = PaperUI.paper_button("Open the chest", _on_open, Vector2(220, 44))
+	_open_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(_open_btn)
 
-	_result_label = Label.new()
+	# Rarity/trap text in ink; loot rows (icons) are added on reveal.
+	_result_label = PaperUI.ink_label("")
 	_result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_result_label.custom_minimum_size = Vector2(340, 0)
+	_result_label.custom_minimum_size = Vector2(360, 0)
 	v.add_child(_result_label)
 
-	_continue_btn = Button.new()
-	_continue_btn.text = "Continue"
+	_result_box = VBoxContainer.new()
+	_result_box.add_theme_constant_override("separation", 4)
+	_result_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(_result_box)
+
+	_continue_btn = PaperUI.paper_button("Continue", _on_continue, Vector2(180, 40))
+	_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_continue_btn.disabled = true
-	_continue_btn.pressed.connect(_on_continue)
 	v.add_child(_continue_btn)
 
 
@@ -159,9 +169,29 @@ func _roll_rarity(dice: Dice) -> String:
 
 func _on_open() -> void:
 	_open_btn.disabled = true
+	_open_btn.visible = false
 	var result := roll_treasure()
-	_result_label.text = _describe(result)
+	_show_result(result)
 	_continue_btn.disabled = false
+
+
+## Paper reveal: rarity + trap note in ink (trap in dark red), then the gold
+## line with the coin icon and the item line with its own icon.
+func _show_result(result: Dictionary) -> void:
+	_result_label.text = _describe(result)
+	if result["trapped"]:
+		_result_label.add_theme_color_override("font_color", PaperUI.INK_RED)
+
+	for child in _result_box.get_children():
+		child.queue_free()
+	var gold_row := PaperUI.icon_row("gold", "You find %d gold." % result["gold"], 24, true)
+	gold_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_result_box.add_child(gold_row)
+	var reward := _reward_name(result)
+	if reward != "nothing":
+		var item_row := PaperUI.icon_row(result.get("id", ""), reward, 32, true)
+		item_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_result_box.add_child(item_row)
 
 
 func _describe(result: Dictionary) -> String:
@@ -171,9 +201,6 @@ func _describe(result: Dictionary) -> String:
 		lines.append("It's trapped! You take %d damage and lose %d resolve." % [result["damage"], result["resolve_drain"]])
 	else:
 		lines.append("No trap this time.")
-	lines.append("You find %d gold." % result["gold"])
-	var name_str := _reward_name(result)
-	lines.append("You find: %s" % name_str)
 	return "\n".join(lines)
 
 
