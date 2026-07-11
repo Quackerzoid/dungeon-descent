@@ -24,13 +24,8 @@ const CATEGORY_TINTS := {
 const BOSS_TINT := Color(0.38, 0.08, 0.08)
 const PLAYER_TINT := Color(0.20, 0.32, 0.45)
 
-# Ink accents for text sitting on paper (Task 26 paper reskin).
-const INK_RED := UITheme.COLOR_ACCENT          # dark red ink (curses)
-const INK_GREEN := Color("2f4c26")             # dark green ink (boons)
-# Holder-row tints for popup entries (multiply the pack's cream paper).
-const TINT_ROW_HOVER := Color(0.78, 0.72, 0.62)
-const TINT_ROW_PRESSED := Color(0.50, 0.46, 0.40)
-const TINT_ROW_DISABLED := Color(0.52, 0.49, 0.44)
+# Ink accents / row tints for popup entries: shared with the other paper
+# screens via PaperUI.INK_RED / INK_GREEN / TINT_ROW_* (Task 27 cleanup).
 
 # Battlefield sprites (Task 21): 32x32 pack art rendered at 3x, nearest-
 # neighbour filtered. SpriteDB resolves textures; null falls back to the
@@ -201,7 +196,7 @@ func _build_ui() -> void:
 	# Player status area (bottom): bright paper sheet with ink text, icon-led
 	# HP/Resolve bars and the paper action bar.
 	var player_panel := PanelContainer.new()
-	player_panel.add_theme_stylebox_override("panel", _paper_sheet())
+	player_panel.add_theme_stylebox_override("panel", PaperUI.paper_sheet())
 	root.add_child(player_panel)
 
 	var pv := VBoxContainer.new()
@@ -230,7 +225,7 @@ func _build_ui() -> void:
 	var hp_row := HBoxContainer.new()
 	hp_row.add_theme_constant_override("separation", 8)
 	pv.add_child(hp_row)
-	var hp_icon := _make_icon("hp", 22)
+	var hp_icon := PaperUI.make_icon("hp", 22)
 	if hp_icon != null:
 		hp_row.add_child(hp_icon)
 	_player_hp_bar = _make_bar()
@@ -240,7 +235,7 @@ func _build_ui() -> void:
 	var res_row := HBoxContainer.new()
 	res_row.add_theme_constant_override("separation", 8)
 	pv.add_child(res_row)
-	var res_icon := _make_icon("resolve", 22)
+	var res_icon := PaperUI.make_icon("resolve", 22)
 	if res_icon != null:
 		res_row.add_child(res_icon)
 	_resolve_bar = _make_bar()
@@ -269,7 +264,7 @@ func _build_ui() -> void:
 	# Popup list (abilities/spells/items) — paper sheet, hidden by default.
 	_popup_panel = PanelContainer.new()
 	_popup_panel.visible = false
-	_popup_panel.add_theme_stylebox_override("panel", _paper_sheet())
+	_popup_panel.add_theme_stylebox_override("panel", PaperUI.paper_sheet())
 	_popup_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_popup_panel.offset_top = -430
 	_popup_panel.offset_bottom = -165
@@ -306,45 +301,9 @@ func _make_action_button(parent: Container, label: String, handler: Callable) ->
 	return b
 
 
-## Bright paper sheet with content margins trimmed to the ruled inner frame
-## (the stock 46px margins waste too much height on compact combat panels;
-## the frame line sits at 39px, so 40/42 stays inside it).
-func _paper_sheet() -> StyleBoxTexture:
-	var sb := UITheme.paper_panel()
-	sb.content_margin_left = 42
-	sb.content_margin_right = 42
-	sb.content_margin_top = 40
-	sb.content_margin_bottom = 40
-	return sb
-
-
-## Fantasy-Icons TextureRect at `px` square, or null when the id is unmapped.
-func _make_icon(id: String, px: int) -> TextureRect:
-	var tex: Texture2D = IconDB.get_icon(id, 32)
-	if tex == null:
-		return null
-	var rect := TextureRect.new()
-	rect.texture = tex
-	rect.custom_minimum_size = Vector2(px, px)
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
-
-
-## Ribbon banner header label (dice-bold ink on the pack's straight banner).
-func _banner_label(text: String, font_size: int = 20) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.theme_type_variation = "OnPaperLabel"
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_override("font", UITheme.dice_bold_font())
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_stylebox_override("normal", UITheme.banner_stylebox())
-	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	return l
+# _paper_sheet / _make_icon / _banner_label / _holder_row were exact
+# duplicates of PaperUI's builders (Task 27) — call sites now delegate to
+# PaperUI directly (Task 27 cleanup).
 
 
 func _rebuild_enemy_row() -> void:
@@ -749,10 +708,10 @@ func _make_popup_row(e: Dictionary) -> Button:
 	b.disabled = e["disabled"]
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_stylebox_override("normal", _holder_row(UITheme.TINT_HOLDER))
-	b.add_theme_stylebox_override("hover", _holder_row(TINT_ROW_HOVER))
-	b.add_theme_stylebox_override("pressed", _holder_row(TINT_ROW_PRESSED))
-	b.add_theme_stylebox_override("disabled", _holder_row(TINT_ROW_DISABLED))
+	b.add_theme_stylebox_override("normal", PaperUI.holder_row(UITheme.TINT_HOLDER))
+	b.add_theme_stylebox_override("hover", PaperUI.holder_row(PaperUI.TINT_ROW_HOVER))
+	b.add_theme_stylebox_override("pressed", PaperUI.holder_row(PaperUI.TINT_ROW_PRESSED))
+	b.add_theme_stylebox_override("disabled", PaperUI.holder_row(PaperUI.TINT_ROW_DISABLED))
 	b.add_theme_color_override("font_disabled_color", UITheme.COLOR_INK_DIM)
 	var icon_id: String = e.get("icon", "")
 	if icon_id != "":
@@ -763,14 +722,6 @@ func _make_popup_row(e: Dictionary) -> Button:
 	if not e["disabled"] and e["callback"] is Callable and e["callback"].is_valid():
 		b.pressed.connect(e["callback"])
 	return b
-
-
-func _holder_row(tint: Color) -> StyleBoxTexture:
-	var sb := UITheme.holder_stylebox()
-	sb.modulate_color = tint
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	return sb
 
 
 func _close_popup() -> void:
@@ -900,7 +851,7 @@ func _show_trauma_modal() -> void:
 	centre.add_theme_constant_override("separation", 14)
 	_trauma_layer.add_child(centre)
 
-	centre.add_child(_banner_label(
+	centre.add_child(PaperUI.banner_label(
 		"Your resolve shatters — choose your scar.", 18))
 
 	var cards := HBoxContainer.new()
@@ -926,13 +877,13 @@ func _show_trauma_modal() -> void:
 		neg.text = "Curse: " + trauma["negative"]
 		neg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		neg.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		neg.add_theme_color_override("font_color", INK_RED)
+		neg.add_theme_color_override("font_color", PaperUI.INK_RED)
 		cv.add_child(neg)
 		var pos := Label.new()
 		pos.text = "Boon: " + trauma["positive"]
 		pos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pos.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		pos.add_theme_color_override("font_color", INK_GREEN)
+		pos.add_theme_color_override("font_color", PaperUI.INK_GREEN)
 		cv.add_child(pos)
 		var accept := Button.new()
 		accept.text = "Accept"
@@ -1000,7 +951,7 @@ func _show_victory() -> void:
 
 	_result_layer = _make_overlay()
 	var centre := _overlay_centre_box(_result_layer)
-	centre.add_child(_banner_label("Victory!", 22))
+	centre.add_child(PaperUI.banner_label("Victory!", 22))
 	centre.add_child(_reward_row("gold", "Gold earned: %d" % gold))
 	centre.add_child(_reward_row("xp", "XP earned: %d  (level %d)" % [xp, RunState.level]))
 	if not drop.is_empty():
@@ -1017,7 +968,7 @@ func _reward_row(icon_id: String, text: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var icon := _make_icon(icon_id, 24)
+	var icon := PaperUI.make_icon(icon_id, 24)
 	if icon != null:
 		row.add_child(icon)
 	var l := Label.new()
@@ -1079,7 +1030,7 @@ func _show_defeat() -> void:
 	RunState.defeat = true
 	_result_layer = _make_overlay()
 	var centre := _overlay_centre_box(_result_layer)
-	centre.add_child(_banner_label("You have fallen.", 20))
+	centre.add_child(PaperUI.banner_label("You have fallen.", 20))
 	var cont := Button.new()
 	cont.text = "Continue"
 	cont.theme_type_variation = "PaperButton"

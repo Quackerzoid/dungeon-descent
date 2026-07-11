@@ -84,6 +84,12 @@ const MAP: Dictionary = {
 }
 
 
+## id+size -> loaded Texture2D, so repeat get_icon() calls for the same icon
+## (common across popup rows / refreshes) reuse the texture instead of
+## re-loading it from disk each time.
+static var _tex_cache: Dictionary = {}
+
+
 static func has_icon(id: String) -> bool:
 	return MAP.has(id)
 
@@ -93,7 +99,12 @@ static func has_icon(id: String) -> bool:
 static func get_icon(id: String, size: int = 32) -> Texture2D:
 	if not MAP.has(id) or not SIZE_PREFIX.has(size):
 		return null
+	var key := "%s@%d" % [id, size]
+	if _tex_cache.has(key):
+		return _tex_cache[key]
 	var path := "%s/%dx%d/%s%d.png" % [ASSET_DIR, size, size, SIZE_PREFIX[size], MAP[id]]
 	if not ResourceLoader.exists(path, "Texture2D"):
 		return null
-	return load(path) as Texture2D
+	var tex := load(path) as Texture2D
+	_tex_cache[key] = tex
+	return tex

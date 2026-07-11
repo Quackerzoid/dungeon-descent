@@ -69,14 +69,24 @@ const ATLAS_MAP: Dictionary = {
 }
 
 
+## id -> resolved Texture2D, so repeat get_texture() calls for the same
+## combatant (rebuilt enemy rows, refreshes) reuse the texture instead of
+## re-loading files / re-allocating AtlasTextures each time.
+static var _tex_cache: Dictionary = {}
+
+
 ## Returns a Texture2D for the combatant id, or null when no art is available
 ## (caller falls back to the tinted ColorRect placeholder).
 static func get_texture(id: String) -> Texture2D:
 	if id == "":
 		return null
+	if _tex_cache.has(id):
+		return _tex_cache[id]
 	var individual := "%s/%s.png" % [ASSET_DIR, id]
 	if ResourceLoader.exists(individual, "Texture2D"):
-		return load(individual)
+		var tex := load(individual) as Texture2D
+		_tex_cache[id] = tex
+		return tex
 	if ATLAS_MAP.has(id):
 		var entry: Dictionary = ATLAS_MAP[id]
 		var sheet_path: String = entry.get("sheet", "")
@@ -86,5 +96,6 @@ static func get_texture(id: String) -> Texture2D:
 			atlas.region = Rect2(
 				int(entry.get("x", 0)) * TILE, int(entry.get("y", 0)) * TILE,
 				TILE, TILE)
+			_tex_cache[id] = atlas
 			return atlas
 	return null

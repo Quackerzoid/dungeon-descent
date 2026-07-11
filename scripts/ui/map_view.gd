@@ -217,6 +217,7 @@ func _make_node_button(node: Dictionary, available_ids: Dictionary) -> Button:
 	var is_visited: bool = RunState.visited_node_ids.has(node["id"])
 	var is_available: bool = available_ids.has(node["id"])
 
+	# Flat tinted box (not a paper stylebox) is deliberate — see class docstring: it carries the current/available/locked availability language, not un-migrated legacy.
 	var tint: Color = TYPE_TINTS.get(node_type, Color(0.3, 0.3, 0.3))
 	btn.add_theme_color_override("font_color", Color.WHITE)
 	var sb := StyleBoxFlat.new()

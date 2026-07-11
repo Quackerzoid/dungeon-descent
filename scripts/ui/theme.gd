@@ -27,17 +27,10 @@ class_name UITheme
 
 # --- Base palette (dark background world, unchanged from Task 14) ---
 const COLOR_BACKGROUND := Color("141216")
-const COLOR_PANEL := Color("1e1b21")
-const COLOR_PANEL_LIGHT := Color("262229")
 const COLOR_TEXT := Color("cdc6b8")
 const COLOR_TEXT_DIM := Color("8a857a")
-const COLOR_DISABLED := Color("5d5a54")
 const COLOR_ACCENT := Color("7a2222")
 const COLOR_ACCENT_BRIGHT := Color("a03030")
-const COLOR_HP := Color("a03030")
-const COLOR_HP_BG := Color("3a1616")
-const COLOR_RESOLVE := Color("9db8cc")
-const COLOR_RESOLVE_BG := Color("232c33")
 
 # --- Ink: dark text for use ON paper surfaces ---
 const COLOR_INK := Color("2a2118")
