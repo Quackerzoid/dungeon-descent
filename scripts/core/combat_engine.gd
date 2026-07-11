@@ -15,6 +15,16 @@ const KNOWN_EFFECTS: Array[String] = [
 	"lay_on_hands", "avatar_of_light",
 ]
 
+## Every EnemyData.special_id this engine recognises (Task 12, GDD §27).
+## "hexer_drain" is dispatched generically in _apply_on_hit_statuses (drains
+## 1 Resolve on any successful hit by the owning enemy) so it is reused for
+## Corrupted Knight's identical "drains 1 Resolve on hit" signature ability
+## rather than adding a duplicate special_id.
+const KNOWN_SPECIALS: Array[String] = [
+	"goblin_king_summon", "ogre_telegraph", "hexer_drain", "ritualist_drain",
+	"wolf_full_dex_defence",
+]
+
 const SHIELD_DEFENCE_BONUS := 2
 const DIVINE_SHIELD_HP := 5
 const MANA_SHIELD_HP := 6

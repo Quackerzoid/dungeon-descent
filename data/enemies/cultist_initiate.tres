@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_7g735"]
+
+[resource]
+script = ExtResource("1_7g735")
+id = "cultist_initiate"
+display_name = "Cultist Initiate"
+max_hp = 8
+strength = 5
+dexterity = 5
+endurance = 4
+arcana = 3
+resolve = 5
+attack_dice_count = 1
+attack_dice_sides = 6
+attack_flat = 0
+damage_type = "slash"
+dr = 0
+xp = 10
+gold_min = 3
+gold_max = 6
+on_hit_status = ""
+special_id = ""
+is_elite = false
+is_boss = false
+category = "cultists"

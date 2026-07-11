@@ -193,6 +193,59 @@ const CLASSES := [
 	},
 ]
 
+# --- Enemies (GDD §27 Floor 1 Stat Blocks) ----------------------------------
+# Fields map 1:1 onto EnemyData. Attack column -> attack_dice_count/sides/flat
+# + damage_type. Simplifications versus the GDD prose (engine limitations,
+# noted inline on the affected rows):
+#   - Giant Rat's "Bleeding on crit" and Dire Wolf's "Bleeding on hit roll >=
+#     defender+5" are both encoded as a flat on_hit_status "bleeding" (applies
+#     on every successful hit) because CombatEngine._apply_on_hit_statuses
+#     only supports an unconditional per-hit status, not crit-only or
+#     margin-conditional triggers. No "dire_wolf_rider" special exists.
+#   - Goblin Shaman's "Ignite" on-hit effect is encoded as on_hit_status
+#     "burning" (the same status the Ignite spell applies) rather than a
+#     separate spell-cast, since enemies only have a single flat attack.
+#   - Cultist Acolyte's Ember Bolt is encoded as a plain 1d6 fire attack;
+#     there is no distinct "arcana attacker" special in CombatEngine, and
+#     enemy attack rolls always use the Strength modifier (Combatant.
+#     attack_mod defaults to "str" when there is no weapon) regardless of
+#     the attacker's Arcana score — out of scope for this content task.
+#   - Giant Centipede's "1d6 x2 attacks" is encoded as a single 2d6 roll
+#     because CombatEngine._weapon_attack resolves one attack per turn with
+#     no multi-attack support.
+#   - Corrupted Knight's "1 Resolve drain on hit" reuses special_id
+#     "hexer_drain", which CombatEngine already dispatches generically in
+#     _apply_on_hit_statuses (drain 1 Resolve on any successful hit by the
+#     owning enemy) — identical semantics, so no new special was added.
+const ENEMIES := [
+	# --- Goblins (regulars) ---
+	{"id": "goblin_warrior", "display_name": "Goblin Warrior", "max_hp": 8, "strength": 5, "dexterity": 6, "endurance": 4, "arcana": 1, "resolve": 3, "attack_dice_count": 1, "attack_dice_sides": 6, "attack_flat": 0, "damage_type": "slash", "dr": 0, "xp": 10, "gold_min": 3, "gold_max": 6, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "goblins"},
+	{"id": "goblin_berserker", "display_name": "Goblin Berserker", "max_hp": 10, "strength": 7, "dexterity": 5, "endurance": 4, "arcana": 1, "resolve": 2, "attack_dice_count": 1, "attack_dice_sides": 8, "attack_flat": 0, "damage_type": "slash", "dr": 0, "xp": 10, "gold_min": 4, "gold_max": 7, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "goblins"},
+	{"id": "goblin_archer", "display_name": "Goblin Archer", "max_hp": 6, "strength": 3, "dexterity": 8, "endurance": 3, "arcana": 1, "resolve": 3, "attack_dice_count": 1, "attack_dice_sides": 6, "attack_flat": 0, "damage_type": "pierce", "dr": 0, "xp": 10, "gold_min": 3, "gold_max": 6, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "goblins"},
+	{"id": "goblin_shaman", "display_name": "Goblin Shaman", "max_hp": 7, "strength": 2, "dexterity": 5, "endurance": 3, "arcana": 7, "resolve": 5, "attack_dice_count": 1, "attack_dice_sides": 4, "attack_flat": 0, "damage_type": "blunt", "dr": 0, "xp": 10, "gold_min": 5, "gold_max": 8, "on_hit_status": "burning", "special_id": "", "is_elite": false, "is_boss": false, "category": "goblins"},
+	{"id": "goblin_brute", "display_name": "Goblin Brute", "max_hp": 16, "strength": 8, "dexterity": 3, "endurance": 7, "arcana": 1, "resolve": 3, "attack_dice_count": 1, "attack_dice_sides": 10, "attack_flat": 0, "damage_type": "blunt", "dr": 1, "xp": 10, "gold_min": 5, "gold_max": 9, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "goblins"},
+	# --- Beasts (regulars) ---
+	{"id": "giant_rat", "display_name": "Giant Rat", "max_hp": 5, "strength": 3, "dexterity": 7, "endurance": 3, "arcana": 1, "resolve": 2, "attack_dice_count": 1, "attack_dice_sides": 4, "attack_flat": 0, "damage_type": "pierce", "dr": 0, "xp": 10, "gold_min": 1, "gold_max": 3, "on_hit_status": "bleeding", "special_id": "", "is_elite": false, "is_boss": false, "category": "beasts"},
+	{"id": "wolf", "display_name": "Wolf", "max_hp": 9, "strength": 6, "dexterity": 7, "endurance": 5, "arcana": 1, "resolve": 4, "attack_dice_count": 1, "attack_dice_sides": 6, "attack_flat": 0, "damage_type": "slash", "dr": 0, "xp": 10, "gold_min": 2, "gold_max": 4, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "beasts"},
+	{"id": "dire_wolf", "display_name": "Dire Wolf", "max_hp": 14, "strength": 7, "dexterity": 7, "endurance": 6, "arcana": 1, "resolve": 5, "attack_dice_count": 1, "attack_dice_sides": 8, "attack_flat": 0, "damage_type": "slash", "dr": 0, "xp": 10, "gold_min": 4, "gold_max": 7, "on_hit_status": "bleeding", "special_id": "", "is_elite": false, "is_boss": false, "category": "beasts"},
+	{"id": "bear", "display_name": "Bear", "max_hp": 20, "strength": 9, "dexterity": 4, "endurance": 8, "arcana": 1, "resolve": 5, "attack_dice_count": 1, "attack_dice_sides": 10, "attack_flat": 2, "damage_type": "slash", "dr": 1, "xp": 10, "gold_min": 5, "gold_max": 8, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "beasts"},
+	{"id": "snake", "display_name": "Snake", "max_hp": 6, "strength": 3, "dexterity": 8, "endurance": 3, "arcana": 1, "resolve": 2, "attack_dice_count": 1, "attack_dice_sides": 4, "attack_flat": 0, "damage_type": "pierce", "dr": 0, "xp": 10, "gold_min": 2, "gold_max": 4, "on_hit_status": "poison", "special_id": "", "is_elite": false, "is_boss": false, "category": "beasts"},
+	# --- Cultists (regulars) ---
+	{"id": "cultist_initiate", "display_name": "Cultist Initiate", "max_hp": 8, "strength": 5, "dexterity": 5, "endurance": 4, "arcana": 3, "resolve": 5, "attack_dice_count": 1, "attack_dice_sides": 6, "attack_flat": 0, "damage_type": "slash", "dr": 0, "xp": 10, "gold_min": 3, "gold_max": 6, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "cultists"},
+	{"id": "cultist_zealot", "display_name": "Cultist Zealot", "max_hp": 11, "strength": 7, "dexterity": 4, "endurance": 5, "arcana": 2, "resolve": 6, "attack_dice_count": 1, "attack_dice_sides": 8, "attack_flat": 0, "damage_type": "slash", "dr": 0, "xp": 10, "gold_min": 4, "gold_max": 7, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "cultists"},
+	{"id": "cultist_acolyte", "display_name": "Cultist Acolyte", "max_hp": 7, "strength": 2, "dexterity": 4, "endurance": 3, "arcana": 6, "resolve": 6, "attack_dice_count": 1, "attack_dice_sides": 6, "attack_flat": 0, "damage_type": "fire", "dr": 0, "xp": 10, "gold_min": 4, "gold_max": 7, "on_hit_status": "", "special_id": "", "is_elite": false, "is_boss": false, "category": "cultists"},
+	{"id": "cultist_hexer", "display_name": "Cultist Hexer", "max_hp": 8, "strength": 2, "dexterity": 5, "endurance": 3, "arcana": 7, "resolve": 7, "attack_dice_count": 1, "attack_dice_sides": 4, "attack_flat": 0, "damage_type": "arcane", "dr": 0, "xp": 10, "gold_min": 5, "gold_max": 8, "on_hit_status": "", "special_id": "hexer_drain", "is_elite": false, "is_boss": false, "category": "cultists"},
+	# --- Elites (XP 25 each) ---
+	{"id": "giant_spider", "display_name": "Giant Spider", "max_hp": 24, "strength": 6, "dexterity": 8, "endurance": 6, "arcana": 1, "resolve": 4, "attack_dice_count": 1, "attack_dice_sides": 8, "attack_flat": 0, "damage_type": "pierce", "dr": 1, "xp": 25, "gold_min": 10, "gold_max": 15, "on_hit_status": "poison", "special_id": "", "is_elite": true, "is_boss": false, "category": "beasts"},
+	{"id": "giant_centipede", "display_name": "Giant Centipede", "max_hp": 20, "strength": 7, "dexterity": 9, "endurance": 5, "arcana": 1, "resolve": 3, "attack_dice_count": 2, "attack_dice_sides": 6, "attack_flat": 0, "damage_type": "slash", "dr": 1, "xp": 25, "gold_min": 10, "gold_max": 15, "on_hit_status": "bleeding", "special_id": "", "is_elite": true, "is_boss": false, "category": "beasts"},
+	{"id": "cult_ritualist", "display_name": "Cult Ritualist", "max_hp": 18, "strength": 3, "dexterity": 4, "endurance": 4, "arcana": 8, "resolve": 8, "attack_dice_count": 2, "attack_dice_sides": 4, "attack_flat": 0, "damage_type": "corrupt", "dr": 0, "xp": 25, "gold_min": 12, "gold_max": 18, "on_hit_status": "", "special_id": "ritualist_drain", "is_elite": true, "is_boss": false, "category": "cultists"},
+	# --- Bosses (XP 100 each, gold 30-50) ---
+	{"id": "goblin_king", "display_name": "Goblin King", "max_hp": 40, "strength": 7, "dexterity": 6, "endurance": 6, "arcana": 3, "resolve": 6, "attack_dice_count": 1, "attack_dice_sides": 8, "attack_flat": 2, "damage_type": "slash", "dr": 1, "xp": 100, "gold_min": 30, "gold_max": 50, "on_hit_status": "", "special_id": "goblin_king_summon", "is_elite": false, "is_boss": true, "category": "goblins"},
+	{"id": "ogre", "display_name": "Ogre", "max_hp": 55, "strength": 10, "dexterity": 3, "endurance": 9, "arcana": 1, "resolve": 4, "attack_dice_count": 2, "attack_dice_sides": 8, "attack_flat": 3, "damage_type": "blunt", "dr": 1, "xp": 100, "gold_min": 30, "gold_max": 50, "on_hit_status": "", "special_id": "ogre_telegraph", "is_elite": false, "is_boss": true, "category": "beasts"},
+	{"id": "giant_wolf", "display_name": "Giant Wolf", "max_hp": 38, "strength": 8, "dexterity": 9, "endurance": 6, "arcana": 1, "resolve": 5, "attack_dice_count": 1, "attack_dice_sides": 10, "attack_flat": 2, "damage_type": "slash", "dr": 0, "xp": 100, "gold_min": 30, "gold_max": 50, "on_hit_status": "bleeding", "special_id": "wolf_full_dex_defence", "is_elite": false, "is_boss": true, "category": "beasts"},
+	{"id": "corrupted_knight", "display_name": "Corrupted Knight", "max_hp": 45, "strength": 8, "dexterity": 4, "endurance": 8, "arcana": 5, "resolve": 8, "attack_dice_count": 1, "attack_dice_sides": 10, "attack_flat": 2, "damage_type": "slash", "dr": 3, "xp": 100, "gold_min": 30, "gold_max": 50, "on_hit_status": "", "special_id": "hexer_drain", "is_elite": false, "is_boss": true, "category": "cultists"},
+]
+
 
 func _init() -> void:
 	print("=== Dungeon Descent content build ===")
@@ -203,10 +256,11 @@ func _init() -> void:
 	counts["abilities"] = _build(ABILITIES, "res://data/abilities", "res://scripts/data/ability_data.gd")
 	counts["consumables"] = _build(CONSUMABLES, "res://data/consumables", "res://scripts/data/consumable_data.gd")
 	counts["classes"] = _build(CLASSES, "res://data/classes", "res://scripts/data/class_data.gd")
+	counts["enemies"] = _build(ENEMIES, "res://data/enemies", "res://scripts/data/enemy_data.gd")
 
-	print("Weapons: %d, Armours: %d, Spells: %d, Abilities: %d, Consumables: %d, Classes: %d" % [
+	print("Weapons: %d, Armours: %d, Spells: %d, Abilities: %d, Consumables: %d, Classes: %d, Enemies: %d" % [
 		counts["weapons"], counts["armours"], counts["spells"], counts["abilities"],
-		counts["consumables"], counts["classes"],
+		counts["consumables"], counts["classes"], counts["enemies"],
 	])
 	print("=== Content build complete ===")
 	quit()

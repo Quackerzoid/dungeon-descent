@@ -22,6 +22,38 @@ func test_content_db_loads_all_categories():
 	assert_eq(db.spells.size(), 12, "spell count")
 	assert_eq(db.consumables.size(), 7, "consumable count")
 	assert_eq(db.classes.size(), 5, "class count")
+	assert_true(db.enemies.size() > 0, "enemies loaded")
+	assert_eq(db.enemies.size(), 21, "enemy count")
+	db.free()
+
+
+func test_enemy_categories_and_flags():
+	var db = _load_db()
+	var category_counts := {"goblins": 0, "beasts": 0, "cultists": 0}
+	var elite_count := 0
+	var boss_count := 0
+	for enemy_id in db.enemies:
+		var e: EnemyData = db.enemies[enemy_id]
+		assert_true(e.category in category_counts, "enemy '%s' has known category '%s'" % [enemy_id, e.category])
+		if not e.is_elite and not e.is_boss:
+			category_counts[e.category] += 1
+		if e.is_elite:
+			elite_count += 1
+		if e.is_boss:
+			boss_count += 1
+	for category in category_counts:
+		assert_true(category_counts[category] >= 3, "category '%s' has >= 3 regulars (got %d)" % [category, category_counts[category]])
+	assert_eq(elite_count, 3, "exactly 3 elites")
+	assert_eq(boss_count, 4, "exactly 4 bosses")
+	db.free()
+
+
+func test_enemy_special_ids_are_known():
+	var db = _load_db()
+	for enemy_id in db.enemies:
+		var e: EnemyData = db.enemies[enemy_id]
+		if e.special_id != "":
+			assert_true(e.special_id in CombatEngine.KNOWN_SPECIALS, "enemy '%s' special_id '%s' in KNOWN_SPECIALS" % [enemy_id, e.special_id])
 	db.free()
 
 

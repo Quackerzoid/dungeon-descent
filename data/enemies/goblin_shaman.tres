@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_kwjrb"]
+
+[resource]
+script = ExtResource("1_kwjrb")
+id = "goblin_shaman"
+display_name = "Goblin Shaman"
+max_hp = 7
+strength = 2
+dexterity = 5
+endurance = 3
+arcana = 7
+resolve = 5
+attack_dice_count = 1
+attack_dice_sides = 4
+attack_flat = 0
+damage_type = "blunt"
+dr = 0
+xp = 10
+gold_min = 5
+gold_max = 8
+on_hit_status = "burning"
+special_id = ""
+is_elite = false
+is_boss = false
+category = "goblins"

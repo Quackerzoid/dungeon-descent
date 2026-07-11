@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_oujai"]
+
+[resource]
+script = ExtResource("1_oujai")
+id = "cult_ritualist"
+display_name = "Cult Ritualist"
+max_hp = 18
+strength = 3
+dexterity = 4
+endurance = 4
+arcana = 8
+resolve = 8
+attack_dice_count = 2
+attack_dice_sides = 4
+attack_flat = 0
+damage_type = "corrupt"
+dr = 0
+xp = 25
+gold_min = 12
+gold_max = 18
+on_hit_status = ""
+special_id = "ritualist_drain"
+is_elite = true
+is_boss = false
+category = "cultists"

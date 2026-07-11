@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_ag52s"]
+
+[resource]
+script = ExtResource("1_ag52s")
+id = "giant_centipede"
+display_name = "Giant Centipede"
+max_hp = 20
+strength = 7
+dexterity = 9
+endurance = 5
+arcana = 1
+resolve = 3
+attack_dice_count = 2
+attack_dice_sides = 6
+attack_flat = 0
+damage_type = "slash"
+dr = 1
+xp = 25
+gold_min = 10
+gold_max = 15
+on_hit_status = "bleeding"
+special_id = ""
+is_elite = true
+is_boss = false
+category = "beasts"

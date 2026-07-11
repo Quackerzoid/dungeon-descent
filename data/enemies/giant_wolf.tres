@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_bhski"]
+
+[resource]
+script = ExtResource("1_bhski")
+id = "giant_wolf"
+display_name = "Giant Wolf"
+max_hp = 38
+strength = 8
+dexterity = 9
+endurance = 6
+arcana = 1
+resolve = 5
+attack_dice_count = 1
+attack_dice_sides = 10
+attack_flat = 2
+damage_type = "slash"
+dr = 0
+xp = 100
+gold_min = 30
+gold_max = 50
+on_hit_status = "bleeding"
+special_id = "wolf_full_dex_defence"
+is_elite = false
+is_boss = true
+category = "beasts"

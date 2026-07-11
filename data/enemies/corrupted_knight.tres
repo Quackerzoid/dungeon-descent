@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_g4gbl"]
+
+[resource]
+script = ExtResource("1_g4gbl")
+id = "corrupted_knight"
+display_name = "Corrupted Knight"
+max_hp = 45
+strength = 8
+dexterity = 4
+endurance = 8
+arcana = 5
+resolve = 8
+attack_dice_count = 1
+attack_dice_sides = 10
+attack_flat = 2
+damage_type = "slash"
+dr = 3
+xp = 100
+gold_min = 30
+gold_max = 50
+on_hit_status = ""
+special_id = "hexer_drain"
+is_elite = false
+is_boss = true
+category = "cultists"

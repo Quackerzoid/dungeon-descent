@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_vk6wp"]
+
+[resource]
+script = ExtResource("1_vk6wp")
+id = "goblin_archer"
+display_name = "Goblin Archer"
+max_hp = 6
+strength = 3
+dexterity = 8
+endurance = 3
+arcana = 1
+resolve = 3
+attack_dice_count = 1
+attack_dice_sides = 6
+attack_flat = 0
+damage_type = "pierce"
+dr = 0
+xp = 10
+gold_min = 3
+gold_max = 6
+on_hit_status = ""
+special_id = ""
+is_elite = false
+is_boss = false
+category = "goblins"

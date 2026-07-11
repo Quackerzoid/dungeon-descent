@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_supyt"]
+
+[resource]
+script = ExtResource("1_supyt")
+id = "goblin_brute"
+display_name = "Goblin Brute"
+max_hp = 16
+strength = 8
+dexterity = 3
+endurance = 7
+arcana = 1
+resolve = 3
+attack_dice_count = 1
+attack_dice_sides = 10
+attack_flat = 0
+damage_type = "blunt"
+dr = 1
+xp = 10
+gold_min = 5
+gold_max = 9
+on_hit_status = ""
+special_id = ""
+is_elite = false
+is_boss = false
+category = "goblins"

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_oico5"]
+
+[resource]
+script = ExtResource("1_oico5")
+id = "wolf"
+display_name = "Wolf"
+max_hp = 9
+strength = 6
+dexterity = 7
+endurance = 5
+arcana = 1
+resolve = 4
+attack_dice_count = 1
+attack_dice_sides = 6
+attack_flat = 0
+damage_type = "slash"
+dr = 0
+xp = 10
+gold_min = 2
+gold_max = 4
+on_hit_status = ""
+special_id = ""
+is_elite = false
+is_boss = false
+category = "beasts"

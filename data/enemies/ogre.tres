@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_3mo67"]
+
+[resource]
+script = ExtResource("1_3mo67")
+id = "ogre"
+display_name = "Ogre"
+max_hp = 55
+strength = 10
+dexterity = 3
+endurance = 9
+arcana = 1
+resolve = 4
+attack_dice_count = 2
+attack_dice_sides = 8
+attack_flat = 3
+damage_type = "blunt"
+dr = 1
+xp = 100
+gold_min = 30
+gold_max = 50
+on_hit_status = ""
+special_id = "ogre_telegraph"
+is_elite = false
+is_boss = true
+category = "beasts"
