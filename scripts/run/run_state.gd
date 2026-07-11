@@ -28,6 +28,7 @@ var max_slots: int = 0
 var traumas: Array[String] = []
 var map: Dictionary = {}
 var current_node_id: int = -1
+var visited_node_ids: Array[int] = []
 var chosen_abilities: Dictionary = {}
 var pending_choices: Array[int] = []
 var pending_encounter: Array[EnemyData] = []
@@ -50,6 +51,7 @@ func start_run(new_class_id: String, allocated_stats: StatBlock, seed_value: int
 	chosen_abilities = {}
 	pending_choices = []
 	current_node_id = -1
+	visited_node_ids = []
 
 	var class_data: ClassData = ContentDB.get_class_data(class_id)
 
