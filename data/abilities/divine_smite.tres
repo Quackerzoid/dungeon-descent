@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_agf64"]
+
+[resource]
+script = ExtResource("1_agf64")
+id = "divine_smite"
+display_name = "Divine Smite"
+description = "Standard weapon hit roll; standard weapon damage + 2d4 Holy. Slot refunded on miss."
+level_req = 2
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = true
+effect_id = "divine_smite"
+once_per_combat = false

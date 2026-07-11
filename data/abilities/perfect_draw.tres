@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_egcui"]
+
+[resource]
+script = ExtResource("1_egcui")
+id = "perfect_draw"
+display_name = "Perfect Draw"
+description = "A natural 19 on an attack roll also counts as a critical hit."
+level_req = 10
+is_passive = true
+is_bonus_action = false
+slot_cost = 0
+refund_on_miss = false
+effect_id = "perfect_draw"
+once_per_combat = false

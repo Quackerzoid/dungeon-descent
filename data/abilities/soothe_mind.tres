@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_r46q4"]
+
+[resource]
+script = ExtResource("1_r46q4")
+id = "soothe_mind"
+display_name = "Soothe Mind"
+description = "Restore 1d6+2 Resolve."
+level_req = 4
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = false
+effect_id = "soothe_mind"
+once_per_combat = false

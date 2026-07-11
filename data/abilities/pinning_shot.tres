@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_b4g5k"]
+
+[resource]
+script = ExtResource("1_b4g5k")
+id = "pinning_shot"
+display_name = "Pinning Shot"
+description = "Weapon damage; target takes -2 to defence rolls for 2 turns."
+level_req = 4
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = false
+effect_id = "pinning_shot"
+once_per_combat = false

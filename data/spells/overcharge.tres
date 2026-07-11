@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_roeys"]
+
+[resource]
+script = ExtResource("1_roeys")
+id = "overcharge"
+display_name = "Overcharge"
+element = "lightning"
+slot_cost = 1
+dice_count = 3
+dice_sides = 0
+applies_status = "static_charge"
+roll_type = "status"

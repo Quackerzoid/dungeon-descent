@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_3jsfe"]
+
+[resource]
+script = ExtResource("1_3jsfe")
+id = "elemental_access"
+display_name = "Elemental Access"
+description = "Learn all four elemental jab spells."
+level_req = 2
+is_passive = true
+is_bonus_action = false
+slot_cost = 0
+refund_on_miss = false
+effect_id = "elemental_access"
+once_per_combat = false

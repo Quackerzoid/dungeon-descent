@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_nk605"]
+
+[resource]
+script = ExtResource("1_nk605")
+id = "poisoned_arrows"
+display_name = "Poisoned Arrows"
+description = "Your next 2 attacks apply Poison on hit."
+level_req = 4
+is_passive = false
+is_bonus_action = true
+slot_cost = 1
+refund_on_miss = false
+effect_id = "poisoned_arrows"
+once_per_combat = false

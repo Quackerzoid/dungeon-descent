@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_bla57"]
+
+[resource]
+script = ExtResource("1_bla57")
+id = "longsword"
+display_name = "Longsword"
+dice_count = 1
+dice_sides = 10
+hit_stat = "str"
+damage_stat = "str"
+damage_type = "slash"
+two_handed = true
+ranged = false
+flat_bonus = 0

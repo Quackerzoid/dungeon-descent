@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_iid6o"]
+
+[resource]
+script = ExtResource("1_iid6o")
+id = "divine_intervention"
+display_name = "Divine Intervention"
+description = "Heal 3d6 + Arcana modifier HP and restore 1d6 Resolve; once per combat."
+level_req = 8
+is_passive = false
+is_bonus_action = false
+slot_cost = 2
+refund_on_miss = false
+effect_id = "divine_intervention"
+once_per_combat = true

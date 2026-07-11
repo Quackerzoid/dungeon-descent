@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_5eex1"]
+
+[resource]
+script = ExtResource("1_5eex1")
+id = "sanctuary"
+display_name = "Sanctuary"
+description = "+2 Damage Reduction and +2 to defence rolls for 2 turns."
+level_req = 6
+is_passive = false
+is_bonus_action = true
+slot_cost = 1
+refund_on_miss = false
+effect_id = "sanctuary"
+once_per_combat = false

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_rnf3a"]
+
+[resource]
+script = ExtResource("1_rnf3a")
+id = "war_cry"
+display_name = "War Cry"
+description = "+2 to own rolls for 2 turns; restore 2 Resolve."
+level_req = 4
+is_passive = false
+is_bonus_action = true
+slot_cost = 1
+refund_on_miss = false
+effect_id = "war_cry"
+once_per_combat = false

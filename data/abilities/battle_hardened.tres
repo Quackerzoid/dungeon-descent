@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_3c0ov"]
+
+[resource]
+script = ExtResource("1_3c0ov")
+id = "battle_hardened"
+display_name = "Battle Hardened"
+description = "+2 flat Max HP at creation, +1 extra Max HP per level."
+level_req = 1
+is_passive = true
+is_bonus_action = false
+slot_cost = 0
+refund_on_miss = false
+effect_id = "battle_hardened"
+once_per_combat = false

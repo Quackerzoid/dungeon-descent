@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_1lmo7"]
+
+[resource]
+script = ExtResource("1_1lmo7")
+id = "elemental_mastery"
+display_name = "Elemental Mastery"
+description = "Pick one element; spells of that element have their cost refunded on a miss."
+level_req = 6
+is_passive = true
+is_bonus_action = false
+slot_cost = 0
+refund_on_miss = false
+effect_id = "elemental_mastery"
+once_per_combat = false

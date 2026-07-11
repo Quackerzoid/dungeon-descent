@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_jcdyl"]
+
+[resource]
+script = ExtResource("1_jcdyl")
+id = "evasive_fire"
+display_name = "Evasive Fire"
+description = "Weapon attack; your defence rolls gain +3 until your next turn."
+level_req = 6
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = false
+effect_id = "evasive_fire"
+once_per_combat = false

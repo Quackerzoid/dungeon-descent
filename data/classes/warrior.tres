@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="1_74vqn"]
+
+[resource]
+script = ExtResource("1_74vqn")
+id = "warrior"
+display_name = "Warrior"
+description = "Pure physical powerhouse, tanky damage dealer."
+fixed_stats = {
+"end": 7,
+"str": 8
+}
+base_slots = 1
+slot_levels = Array[int]([5, 9])
+ability_ids = Array[String](["battle_hardened", "cleave", "shield_slam", "war_cry", "execute", "iron_stance", "second_wind", "unbreakable"])
+choice_levels = {
+"4": ["shield_slam", "war_cry"],
+"6": ["execute", "iron_stance"]
+}
+starting_weapon = "shortsword"
+starting_armour = "medium_armour"
+starting_shield = true
+known_spells = Array[String]([])

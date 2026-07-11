@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_545ad"]
+
+[resource]
+script = ExtResource("1_545ad")
+id = "dagger"
+display_name = "Dagger"
+dice_count = 1
+dice_sides = 4
+hit_stat = "dex"
+damage_stat = "dex"
+damage_type = "pierce"
+two_handed = false
+ranged = false
+flat_bonus = 0

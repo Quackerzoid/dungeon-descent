@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/consumable_data.gd" id="1_5uy1l"]
+
+[resource]
+script = ExtResource("1_5uy1l")
+id = "bandage"
+display_name = "Bandage"
+description = "Clears Bleeding."
+effect_id = "bandage"
+dice_count = 0
+dice_sides = 0
+flat = 0
+price = 8
+is_bonus_action = true

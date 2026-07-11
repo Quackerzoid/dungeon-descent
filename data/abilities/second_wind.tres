@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_x3ssn"]
+
+[resource]
+script = ExtResource("1_x3ssn")
+id = "second_wind"
+display_name = "Second Wind"
+description = "Heal 2d6 + Endurance modifier HP; once per combat."
+level_req = 8
+is_passive = false
+is_bonus_action = true
+slot_cost = 1
+refund_on_miss = false
+effect_id = "second_wind"
+once_per_combat = true

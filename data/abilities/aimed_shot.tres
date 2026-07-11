@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_r238n"]
+
+[resource]
+script = ExtResource("1_r238n")
+id = "aimed_shot"
+display_name = "Aimed Shot"
+description = "Ranged attack with +3 to hit and +1d4 damage; slot refunded on miss."
+level_req = 2
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = true
+effect_id = "aimed_shot"
+once_per_combat = false

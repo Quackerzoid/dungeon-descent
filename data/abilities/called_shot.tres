@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_g8xkj"]
+
+[resource]
+script = ExtResource("1_g8xkj")
+id = "called_shot"
+display_name = "Called Shot"
+description = "Weapon attack; on hit, target's next attack automatically misses."
+level_req = 8
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = false
+effect_id = "called_shot"
+once_per_combat = false

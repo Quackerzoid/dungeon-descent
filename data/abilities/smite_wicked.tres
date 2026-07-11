@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_b8djr"]
+
+[resource]
+script = ExtResource("1_b8djr")
+id = "smite_wicked"
+display_name = "Smite the Wicked"
+description = "2d6 Holy spell attack."
+level_req = 4
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = false
+effect_id = "smite_wicked"
+once_per_combat = false

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_86ikr"]
+
+[resource]
+script = ExtResource("1_86ikr")
+id = "cleave"
+display_name = "Cleave"
+description = "Weapon attack against up to 2 enemies."
+level_req = 2
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = false
+effect_id = "cleave"
+once_per_combat = false

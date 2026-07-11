@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_tiatv"]
+
+[resource]
+script = ExtResource("1_tiatv")
+id = "unbreakable"
+display_name = "Unbreakable"
+description = "The first time you would be reduced to 0 HP each combat, survive on 1 HP instead."
+level_req = 10
+is_passive = true
+is_bonus_action = false
+slot_cost = 0
+refund_on_miss = false
+effect_id = "unbreakable"
+once_per_combat = false

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_lml4h"]
+
+[resource]
+script = ExtResource("1_lml4h")
+id = "club"
+display_name = "Club"
+dice_count = 1
+dice_sides = 6
+hit_stat = "str"
+damage_stat = ""
+damage_type = "blunt"
+two_handed = false
+ranged = false
+flat_bonus = 0

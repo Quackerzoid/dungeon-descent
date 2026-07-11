@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_8csv1"]
+
+[resource]
+script = ExtResource("1_8csv1")
+id = "short_bow"
+display_name = "Short Bow"
+dice_count = 1
+dice_sides = 6
+hit_stat = "dex"
+damage_stat = "dex"
+damage_type = "pierce"
+two_handed = true
+ranged = true
+flat_bonus = 0

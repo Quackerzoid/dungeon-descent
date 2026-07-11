@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArmourData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/armour_data.gd" id="1_jkk1h"]
+
+[resource]
+script = ExtResource("1_jkk1h")
+id = "heavy_armour"
+display_name = "Heavy Armour"
+dr = 3
+dex_penalty = 2

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_rjtbv"]
+
+[resource]
+script = ExtResource("1_rjtbv")
+id = "aura_of_conviction"
+display_name = "Aura of Conviction"
+description = "+1 DR and immune to Resolve drain from enemy abilities, while above 50% Resolve."
+level_req = 8
+is_passive = true
+is_bonus_action = false
+slot_cost = 0
+refund_on_miss = false
+effect_id = "aura_of_conviction"
+once_per_combat = false

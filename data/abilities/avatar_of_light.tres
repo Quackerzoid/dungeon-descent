@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_jwevf"]
+
+[resource]
+script = ExtResource("1_jwevf")
+id = "avatar_of_light"
+display_name = "Avatar of Light"
+description = "For 2 turns, attacks deal +2d6 Holy and heal 1d4 per hit. Once per combat."
+level_req = 10
+is_passive = false
+is_bonus_action = false
+slot_cost = 2
+refund_on_miss = false
+effect_id = "avatar_of_light"
+once_per_combat = true

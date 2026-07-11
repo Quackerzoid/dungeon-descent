@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_xtb0u"]
+
+[resource]
+script = ExtResource("1_xtb0u")
+id = "ignite"
+display_name = "Ignite"
+element = "fire"
+slot_cost = 1
+dice_count = 0
+dice_sides = 6
+applies_status = "burning"
+roll_type = "status"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_ikc8y"]
+
+[resource]
+script = ExtResource("1_ikc8y")
+id = "twin_cast"
+display_name = "Twin Cast"
+description = "Cast one known jab spell twice."
+level_req = 6
+is_passive = false
+is_bonus_action = false
+slot_cost = 2
+refund_on_miss = false
+effect_id = "twin_cast"
+once_per_combat = false

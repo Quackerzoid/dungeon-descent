@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="1_sxcey"]
+
+[resource]
+script = ExtResource("1_sxcey")
+id = "mage"
+display_name = "Mage"
+description = "Pure Arcana caster, master of elemental combos."
+fixed_stats = {
+"arc": 9
+}
+base_slots = 4
+slot_levels = Array[int]([3, 5, 7, 9])
+ability_ids = Array[String](["attunement", "elemental_access", "elemental_surge", "mana_shield", "twin_cast", "elemental_mastery", "arcane_torrent", "archmage"])
+choice_levels = {
+"4": ["elemental_surge", "mana_shield"],
+"6": ["twin_cast", "elemental_mastery"]
+}
+starting_weapon = "wand"
+starting_armour = "clothing"
+starting_shield = false
+known_spells = Array[String](["ember_bolt", "ignite", "fireball", "spark", "overcharge", "thunder_strike", "water_jet", "soak", "tidal_crush", "frost_shard", "deep_chill", "glacial_lance"])

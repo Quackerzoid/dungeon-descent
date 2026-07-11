@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_a81hw"]
+
+[resource]
+script = ExtResource("1_a81hw")
+id = "water_jet"
+display_name = "Water Jet"
+element = "water"
+slot_cost = 1
+dice_count = 1
+dice_sides = 6
+applies_status = ""
+roll_type = "spell"

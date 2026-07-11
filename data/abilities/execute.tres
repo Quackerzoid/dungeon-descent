@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_lqtvi"]
+
+[resource]
+script = ExtResource("1_lqtvi")
+id = "execute"
+display_name = "Execute"
+description = "Weapon attack; +2d6 damage if target below 50% HP."
+level_req = 6
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = false
+effect_id = "execute"
+once_per_combat = false

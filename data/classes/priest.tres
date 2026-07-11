@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="1_xcbh8"]
+
+[resource]
+script = ExtResource("1_xcbh8")
+id = "priest"
+display_name = "Priest"
+description = "Support and Resolve specialist, healer and buffer."
+fixed_stats = {
+"arc": 7,
+"res": 8
+}
+base_slots = 3
+slot_levels = Array[int]([3, 5, 7, 9])
+ability_ids = Array[String](["shepherd", "mend", "soothe_mind", "smite_wicked", "sanctuary", "purge", "divine_intervention", "beacon_of_hope"])
+choice_levels = {
+"4": ["soothe_mind", "smite_wicked"],
+"6": ["sanctuary", "purge"]
+}
+starting_weapon = "mace"
+starting_armour = "clothing"
+starting_shield = false
+known_spells = Array[String]([])

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="1_1hx7s"]
+
+[resource]
+script = ExtResource("1_1hx7s")
+id = "archer"
+display_name = "Archer"
+description = "Dexterity-based ranged fighter, precise and evasive."
+fixed_stats = {
+"dex": 9
+}
+base_slots = 2
+slot_levels = Array[int]([5, 9])
+ability_ids = Array[String](["deadeye", "aimed_shot", "pinning_shot", "poisoned_arrows", "double_shot", "evasive_fire", "called_shot", "perfect_draw"])
+choice_levels = {
+"4": ["pinning_shot", "poisoned_arrows"],
+"6": ["double_shot", "evasive_fire"]
+}
+starting_weapon = "short_bow"
+starting_armour = "light_armour"
+starting_shield = false
+known_spells = Array[String]([])

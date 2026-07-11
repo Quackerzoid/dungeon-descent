@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_ln25m"]
+
+[resource]
+script = ExtResource("1_ln25m")
+id = "radiant_smite"
+display_name = "Radiant Smite"
+description = "Standard weapon hit roll; standard weapon damage + 2d6 Holy; drains target Resolve on hit. Slot refunded on miss."
+level_req = 6
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = true
+effect_id = "radiant_smite"
+once_per_combat = false

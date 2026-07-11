@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_38f73"]
+
+[resource]
+script = ExtResource("1_38f73")
+id = "mana_shield"
+display_name = "Mana Shield"
+description = "Absorb the next 6 damage you would take."
+level_req = 4
+is_passive = false
+is_bonus_action = true
+slot_cost = 1
+refund_on_miss = false
+effect_id = "mana_shield"
+once_per_combat = false

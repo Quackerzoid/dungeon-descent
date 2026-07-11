@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/consumable_data.gd" id="1_g67jl"]
+
+[resource]
+script = ExtResource("1_g67jl")
+id = "bomb"
+display_name = "Bomb"
+description = "Thrown; deals 2d6 Fire damage."
+effect_id = "bomb"
+dice_count = 2
+dice_sides = 6
+flat = 0
+price = 20
+is_bonus_action = true

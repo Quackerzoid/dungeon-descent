@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ability_data.gd" id="1_she6e"]
+
+[resource]
+script = ExtResource("1_she6e")
+id = "lay_on_hands"
+display_name = "Lay on Hands"
+description = "Restore 2d6 HP to self or target."
+level_req = 6
+is_passive = false
+is_bonus_action = false
+slot_cost = 1
+refund_on_miss = false
+effect_id = "lay_on_hands"
+once_per_combat = false

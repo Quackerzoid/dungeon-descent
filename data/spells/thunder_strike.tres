@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_vlm52"]
+
+[resource]
+script = ExtResource("1_vlm52")
+id = "thunder_strike"
+display_name = "Thunder Strike"
+element = "lightning"
+slot_cost = 2
+dice_count = 2
+dice_sides = 6
+applies_status = "static_charge"
+roll_type = "spell"

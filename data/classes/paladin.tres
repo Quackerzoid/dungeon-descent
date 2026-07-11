@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="1_ebhhl"]
+
+[resource]
+script = ExtResource("1_ebhhl")
+id = "paladin"
+display_name = "Paladin"
+description = "Holy hybrid — flexible physical build with magical foundation."
+fixed_stats = {
+"arc": 6,
+"res": 7
+}
+base_slots = 2
+slot_levels = Array[int]([3, 5, 7, 9])
+ability_ids = Array[String](["unwavering_faith", "divine_smite", "consecrate", "divine_shield", "radiant_smite", "lay_on_hands", "aura_of_conviction", "avatar_of_light"])
+choice_levels = {
+"4": ["consecrate", "divine_shield"],
+"6": ["radiant_smite", "lay_on_hands"]
+}
+starting_weapon = "one_handed_sword"
+starting_armour = "medium_armour"
+starting_shield = false
+known_spells = Array[String]([])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/consumable_data.gd" id="1_tr62t"]
+
+[resource]
+script = ExtResource("1_tr62t")
+id = "health_potion"
+display_name = "Health Potion"
+description = "Restore 2d6 HP."
+effect_id = "heal"
+dice_count = 2
+dice_sides = 6
+flat = 0
+price = 30
+is_bonus_action = true

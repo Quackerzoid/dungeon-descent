@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_0kgil"]
+
+[resource]
+script = ExtResource("1_0kgil")
+id = "fireball"
+display_name = "Fireball"
+element = "fire"
+slot_cost = 2
+dice_count = 2
+dice_sides = 6
+applies_status = "burning"
+roll_type = "spell"
