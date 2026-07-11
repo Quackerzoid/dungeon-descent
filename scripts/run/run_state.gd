@@ -9,6 +9,8 @@ const PALADIN_RESOLVE_BONUS_PERCENT := 10
 
 var seed: int = -1
 var dice: Dice
+var pending_seed: int = -1
+var character_name: String = "Adventurer"
 var class_id: String = ""
 var stats: StatBlock
 var level: int = 1
