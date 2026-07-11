@@ -81,7 +81,10 @@ func _debug_boot_if_needed() -> void:
 	sb.endurance = 6
 	sb.arcana = 4
 	sb.resolve = 7
-	RunState.start_run("paladin", sb)
+	# Fixed seed: the debug boot is exercised headless by tools/ui_smoke.gd,
+	# and an unseeded Dice made the smoke flaky (~1 in 4) when early fumbles/
+	# crits changed the combat flow. Seed 42 keeps every boot deterministic.
+	RunState.start_run("paladin", sb, 42)
 	RunState.consumables = ["health_potion", "bandage"]
 	var goblin: EnemyData = ContentDB.get_enemy("goblin_warrior")
 	var encounter: Array[EnemyData] = []
