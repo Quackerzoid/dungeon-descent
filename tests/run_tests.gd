@@ -1,15 +1,12 @@
 extends SceneTree
 
 func _init() -> void:
-	# Load test_base first to register the TestBase class
-	require("res://tests/test_base.gd")
-
 	var total_fail := 0
 	var total_checks := 0
 	var dir := DirAccess.open("res://tests")
 	var files = dir.get_files()
 
-	# Sort files to process test_base.gd first
+	# Sort files to ensure consistent test order
 	files.sort()
 
 	for f in files:
