@@ -48,21 +48,32 @@ func _roll_stock() -> void:
 	_bought.clear()
 	var dice: Dice = RunState.dice if RunState.dice != null else Dice.new()
 
-	var weapon_ids: Array = ContentDB.weapons.keys()
-	for i in min(2, weapon_ids.size()):
-		var id: String = dice.pick(weapon_ids)
+	# Sample without replacement so stock never contains duplicate ids; if the
+	# pool is smaller than the requested count, just stock fewer entries.
+	var weapon_ids: Array = _sample_without_replacement(dice, ContentDB.weapons.keys(), 2)
+	for id in weapon_ids:
 		_stock.append({"kind": "weapon", "id": id, "price": GEAR_PRICE})
 
-	var armour_ids: Array = ContentDB.armours.keys()
-	if not armour_ids.is_empty():
-		var id: String = dice.pick(armour_ids)
+	var armour_ids: Array = _sample_without_replacement(dice, ContentDB.armours.keys(), 1)
+	for id in armour_ids:
 		_stock.append({"kind": "armour", "id": id, "price": GEAR_PRICE})
 
-	var consumable_ids: Array = ContentDB.consumables.keys()
-	for i in min(3, consumable_ids.size()):
-		var id: String = dice.pick(consumable_ids)
+	var consumable_ids: Array = _sample_without_replacement(dice, ContentDB.consumables.keys(), 3)
+	for id in consumable_ids:
 		var c: ConsumableData = ContentDB.get_consumable(id)
 		_stock.append({"kind": "consumable", "id": id, "price": c.price if c != null else 0})
+
+
+## Picks up to `count` distinct entries from `pool` (order not preserved).
+## If pool.size() < count, returns fewer entries instead of duplicating any.
+func _sample_without_replacement(dice: Dice, pool: Array, count: int) -> Array:
+	var remaining := pool.duplicate()
+	var picked: Array = []
+	for i in min(count, remaining.size()):
+		var idx := dice.range_int(0, remaining.size() - 1)
+		picked.append(remaining[idx])
+		remaining.remove_at(idx)
+	return picked
 
 
 # --- UI -----------------------------------------------------------------

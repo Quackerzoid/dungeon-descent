@@ -1,12 +1,15 @@
 extends Control
 ## Treasure scene (Task 17) — rolls a rarity per the Floor 1 drop table
 ## (GDD §21: Common 55 / Uncommon 35 / Rare 8 / Epic 2), has a 10% chance
-## of being trapped (1d6 damage + 1-2 resolve drain), then always grants
-## loot: a random weapon/armour (auto-equipped) or a random consumable.
+## of being trapped (1d6 damage, clamped so HP can't drop below 1, + 1-2
+## resolve drain), then always grants 5-12 gold (GDD §28) plus loot: a
+## random weapon/armour (auto-equipped) or a random consumable.
 
 const MAP_SCENE := "res://scenes/map_view.tscn"
 const NODE_CLEAR_XP := 10
 const TRAP_CHANCE_PERCENT := 10
+const GOLD_MIN := 5
+const GOLD_MAX := 12
 
 var _result_label: Label
 var _open_btn: Button
@@ -78,7 +81,7 @@ func _build_ui() -> void:
 # --- Opening ------------------------------------------------------------
 
 ## Returns {"rarity": String, "trapped": bool, "damage": int, "resolve_drain": int,
-##          "kind": "weapon"|"armour"|"consumable", "id": String}
+##          "gold": int, "kind": "weapon"|"armour"|"consumable", "id": String}
 ## Split out from _on_open so the smoke test can drive it deterministically.
 func roll_treasure() -> Dictionary:
 	var dice: Dice = RunState.dice if RunState.dice != null else Dice.new()
@@ -93,12 +96,20 @@ func roll_treasure() -> Dictionary:
 		var resolve_drain := dice.range_int(1, 2)
 		result["damage"] = damage
 		result["resolve_drain"] = resolve_drain
-		RunState.heal(-damage)
+		# Damage is clamped so HP cannot drop below 1 (same convention as
+		# event_screen.gd's _apply_hp_delta — a trap should never kill outright).
+		var new_hp: int = RunState.hp - damage
+		RunState.hp = new_hp if new_hp >= 1 else 1
 		if RunState.resolve != null:
 			RunState.resolve.drain(resolve_drain)
 	else:
 		result["damage"] = 0
 		result["resolve_drain"] = 0
+
+	# Every treasure node grants gold in addition to the item (GDD §28).
+	var gold := dice.range_int(GOLD_MIN, GOLD_MAX)
+	result["gold"] = gold
+	RunState.gold += gold
 
 	var reward_roll := dice.range_int(1, 2)
 	if reward_roll == 1:
@@ -155,6 +166,7 @@ func _describe(result: Dictionary) -> String:
 		lines.append("It's trapped! You take %d damage and lose %d resolve." % [result["damage"], result["resolve_drain"]])
 	else:
 		lines.append("No trap this time.")
+	lines.append("You find %d gold." % result["gold"])
 	var name_str := _reward_name(result)
 	lines.append("You find: %s" % name_str)
 	return "\n".join(lines)

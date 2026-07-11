@@ -137,6 +137,22 @@ func _test_shop(run_state: Node) -> void:
 	_check(btn != null and btn.disabled, "buy button disabled when unaffordable")
 	scene.free()
 
+	# Stock must never contain duplicate ids of the same kind (sampled
+	# without replacement), across many seeds.
+	for i in 50:
+		_new_run(run_state, 400 + i, "warrior")
+		scene = load("res://scenes/shop.tscn").instantiate()
+		root.add_child(scene)
+		var seen := {}
+		var dup_found := false
+		for stock_item in scene._stock:
+			var key: String = "%s:%s" % [stock_item["kind"], stock_item["id"]]
+			if seen.has(key):
+				dup_found = true
+			seen[key] = true
+		_check(not dup_found, "shop stock has no duplicate ids (seed %d)" % (400 + i))
+		scene.free()
+
 
 # --- Treasure ---------------------------------------------------------------
 
@@ -158,10 +174,27 @@ func _test_treasure(run_state: Node) -> void:
 			saw_untrapped = true
 		if result.get("kind", "") != "":
 			saw_grant = true
+		_check(result["gold"] >= 5 and result["gold"] <= 12, "treasure gold in range 5-12 (got %d)" % result["gold"])
 		scene.free()
 	_check(saw_trapped, "treasure produced a trapped outcome across seeds")
 	_check(saw_untrapped, "treasure produced an untrapped outcome across seeds")
 	_check(saw_grant, "treasure grants a reward")
+
+	print("Nodes smoke: treasure trap can't reduce HP below 1")
+	var saw_trap_at_low_hp := false
+	for i in 200:
+		if saw_trap_at_low_hp:
+			break
+		_new_run(run_state, 300 + i, "warrior")
+		run_state.hp = 1
+		var scene: Control = load("res://scenes/treasure.tscn").instantiate()
+		root.add_child(scene)
+		var result: Dictionary = scene.roll_treasure()
+		if result["trapped"]:
+			saw_trap_at_low_hp = true
+			_check(run_state.hp >= 1, "trapped treasure never drops HP below 1 (got %d)" % run_state.hp)
+		scene.free()
+	_check(saw_trap_at_low_hp, "drove a trapped outcome starting from 1 HP")
 
 
 # --- Event ------------------------------------------------------------------
