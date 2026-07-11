@@ -2,7 +2,7 @@ extends SceneTree
 
 func _init() -> void:
 	# Load test_base first to register the TestBase class
-	load("res://tests/test_base.gd")
+	require("res://tests/test_base.gd")
 
 	var total_fail := 0
 	var total_checks := 0
