@@ -9,11 +9,16 @@ extends SceneTree
 ##   godot --rendering-driver opengl3 -s res://tools/screenshot.gd -- res://scenes/main_menu.tscn main_menu
 
 const CAPTURE_FRAME := 12
+const ACTION_FRAME := 6
 
 var _frames := 0
 var _scene_added := false
 var _scene_path := ""
 var _shot_name := "scene"
+## Optional third user arg (Task 26): a zero-argument method to call on the
+## scene a few frames before capture, e.g. _on_items_pressed to open the
+## Items popup on the combat screen.
+var _action := ""
 
 
 func _initialize() -> void:
@@ -31,6 +36,8 @@ func _initialize() -> void:
 		_shot_name = args[1]
 	elif _scene_path != "":
 		_shot_name = _scene_path.get_file().get_basename()
+	if args.size() >= 3:
+		_action = args[2]
 
 
 func _process(_delta: float) -> bool:
@@ -46,6 +53,13 @@ func _process(_delta: float) -> bool:
 		return false
 
 	_frames += 1
+	if _frames == ACTION_FRAME and _action != "":
+		# The scene is the last child added to root (after ContentDB/RunState).
+		var scene: Node = root.get_child(root.get_child_count() - 1)
+		if scene.has_method(_action):
+			scene.call(_action)
+		else:
+			printerr("screenshot: scene has no method '%s'" % _action)
 	if _frames < CAPTURE_FRAME:
 		return false
 

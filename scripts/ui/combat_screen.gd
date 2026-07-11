@@ -1,7 +1,9 @@
 extends Control
-## Combat scene (Task 14) — a thin view over CombatEngine. All rules live in
-## the engine; this script builds the UI, drives the turn loop, and prints
-## engine.log_lines into the combat log.
+## Combat scene (Task 14; paper reskin Task 26) — a thin view over
+## CombatEngine. All rules live in the engine; this script builds the UI,
+## drives the turn loop, and prints engine.log_lines into the combat log.
+## Visuals: Paper UI theme (UITheme), Fantasy Icons (IconDB), Polymath dice
+## font. Battlefield sprites (Task 21) unchanged.
 
 const MAP_SCENE := "res://scenes/map_view.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
@@ -21,6 +23,14 @@ const CATEGORY_TINTS := {
 }
 const BOSS_TINT := Color(0.38, 0.08, 0.08)
 const PLAYER_TINT := Color(0.20, 0.32, 0.45)
+
+# Ink accents for text sitting on paper (Task 26 paper reskin).
+const INK_RED := UITheme.COLOR_ACCENT          # dark red ink (curses)
+const INK_GREEN := Color("2f4c26")             # dark green ink (boons)
+# Holder-row tints for popup entries (multiply the pack's cream paper).
+const TINT_ROW_HOVER := Color(0.78, 0.72, 0.62)
+const TINT_ROW_PRESSED := Color(0.50, 0.46, 0.40)
+const TINT_ROW_DISABLED := Color(0.52, 0.49, 0.44)
 
 # Battlefield sprites (Task 21): 32x32 pack art rendered at 3x, nearest-
 # neighbour filtered. SpriteDB resolves textures; null falls back to the
@@ -172,8 +182,11 @@ func _build_ui() -> void:
 	right_pad.custom_minimum_size = Vector2(24, 0)
 	battlefield.add_child(right_pad)
 
-	# Combat log (middle)
+	# Combat log (middle): dice font on the paper scroll (UITheme). BBCode is
+	# enabled for dice-bold hit emphasis; every appended line is escaped via
+	# _decorate_log_line / _log_line so literal '[' text survives.
 	_log = RichTextLabel.new()
+	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.focus_mode = Control.FOCUS_NONE
@@ -185,9 +198,10 @@ func _build_ui() -> void:
 	_turn_hint.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
 	root.add_child(_turn_hint)
 
-	# Player panel (bottom)
+	# Player status area (bottom): bright paper sheet with ink text, icon-led
+	# HP/Resolve bars and the paper action bar.
 	var player_panel := PanelContainer.new()
-	player_panel.custom_minimum_size = Vector2(0, 120)
+	player_panel.add_theme_stylebox_override("panel", _paper_sheet())
 	root.add_child(player_panel)
 
 	var pv := VBoxContainer.new()
@@ -200,30 +214,45 @@ func _build_ui() -> void:
 
 	_player_name_label = Label.new()
 	_player_name_label.text = "Hero"
+	_player_name_label.theme_type_variation = "OnPaperLabel"
+	_player_name_label.add_theme_font_override("font", UITheme.dice_bold_font())
+	_player_name_label.add_theme_font_size_override("font_size", 17)
 	top_row.add_child(_player_name_label)
 
 	_slots_label = Label.new()
+	_slots_label.theme_type_variation = "OnPaperLabel"
 	top_row.add_child(_slots_label)
 
 	_player_status_label = Label.new()
-	_player_status_label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
+	_player_status_label.theme_type_variation = "OnPaperLabelDim"
 	top_row.add_child(_player_status_label)
 
+	var hp_row := HBoxContainer.new()
+	hp_row.add_theme_constant_override("separation", 8)
+	pv.add_child(hp_row)
+	var hp_icon := _make_icon("hp", 22)
+	if hp_icon != null:
+		hp_row.add_child(hp_icon)
 	_player_hp_bar = _make_bar()
-	pv.add_child(_player_hp_bar)
+	_player_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp_row.add_child(_player_hp_bar)
 
 	var res_row := HBoxContainer.new()
 	res_row.add_theme_constant_override("separation", 8)
 	pv.add_child(res_row)
+	var res_icon := _make_icon("resolve", 22)
+	if res_icon != null:
+		res_row.add_child(res_icon)
 	_resolve_bar = _make_bar()
 	_resolve_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UITheme.style_resolve_bar(_resolve_bar)
 	res_row.add_child(_resolve_bar)
 	_resolve_state_label = Label.new()
 	_resolve_state_label.custom_minimum_size = Vector2(110, 0)
+	_resolve_state_label.theme_type_variation = "OnPaperLabel"
 	res_row.add_child(_resolve_state_label)
 
-	# Action buttons
+	# Action bar: paper buttons; Attack carries the equipped weapon's icon.
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
 	pv.add_child(actions)
@@ -232,20 +261,26 @@ func _build_ui() -> void:
 	_btn_spells = _make_action_button(actions, "Spells", _on_spells_pressed)
 	_btn_items = _make_action_button(actions, "Items", _on_items_pressed)
 	_btn_end = _make_action_button(actions, "End Turn", _on_end_turn_pressed)
+	var weapon_icon: Texture2D = IconDB.get_icon(RunState.weapon_id, 16)
+	if weapon_icon != null:
+		_btn_attack.icon = weapon_icon
+		_btn_attack.expand_icon = false
 
-	# Popup list (abilities/spells/items) — hidden by default.
+	# Popup list (abilities/spells/items) — paper sheet, hidden by default.
 	_popup_panel = PanelContainer.new()
 	_popup_panel.visible = false
+	_popup_panel.add_theme_stylebox_override("panel", _paper_sheet())
 	_popup_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_popup_panel.offset_top = -360
-	_popup_panel.offset_bottom = -150
-	_popup_panel.offset_left = -260
-	_popup_panel.offset_right = 260
+	_popup_panel.offset_top = -430
+	_popup_panel.offset_bottom = -165
+	_popup_panel.offset_left = -300
+	_popup_panel.offset_right = 300
 	add_child(_popup_panel)
 	var popup_scroll := ScrollContainer.new()
 	_popup_panel.add_child(popup_scroll)
 	_popup_list = VBoxContainer.new()
 	_popup_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_popup_list.add_theme_constant_override("separation", 6)
 	popup_scroll.add_child(_popup_list)
 
 	_trauma_layer = null
@@ -256,16 +291,60 @@ func _make_bar() -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(0, 20)
 	bar.show_percentage = false
+	# Bars never swallow clicks — enemy panels rely on gui_input reaching them.
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return bar
 
 
 func _make_action_button(parent: Container, label: String, handler: Callable) -> Button:
 	var b := Button.new()
 	b.text = label
+	b.theme_type_variation = "PaperButton"
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(handler)
 	parent.add_child(b)
 	return b
+
+
+## Bright paper sheet with content margins trimmed to the ruled inner frame
+## (the stock 46px margins waste too much height on compact combat panels;
+## the frame line sits at 39px, so 40/42 stays inside it).
+func _paper_sheet() -> StyleBoxTexture:
+	var sb := UITheme.paper_panel()
+	sb.content_margin_left = 42
+	sb.content_margin_right = 42
+	sb.content_margin_top = 40
+	sb.content_margin_bottom = 40
+	return sb
+
+
+## Fantasy-Icons TextureRect at `px` square, or null when the id is unmapped.
+func _make_icon(id: String, px: int) -> TextureRect:
+	var tex: Texture2D = IconDB.get_icon(id, 32)
+	if tex == null:
+		return null
+	var rect := TextureRect.new()
+	rect.texture = tex
+	rect.custom_minimum_size = Vector2(px, px)
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+## Ribbon banner header label (dice-bold ink on the pack's straight banner).
+func _banner_label(text: String, font_size: int = 20) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = "OnPaperLabel"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", UITheme.dice_bold_font())
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_stylebox_override("normal", UITheme.banner_stylebox())
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return l
 
 
 func _rebuild_enemy_row() -> void:
@@ -276,38 +355,60 @@ func _rebuild_enemy_row() -> void:
 
 
 func _make_enemy_panel(enemy: Combatant) -> Control:
+	# Chromeless click target: the sprite floats on the dark battlefield with a
+	# small paper nameplate (holder cell) underneath carrying name/HP/status.
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(190, 140)
+	panel.custom_minimum_size = Vector2(160, 140)
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.gui_input.connect(_on_enemy_panel_input.bind(enemy))
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.add_child(v)
 
 	# Sprite (faces LEFT, towards the player) or tinted placeholder.
 	v.add_child(_make_portrait(_enemy_texture_id(enemy), false, _tint_for(enemy)))
 
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UITheme.holder_stylebox())
+	plate.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.add_child(plate)
+
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 2)
+	pv.mouse_filter = Control.MOUSE_FILTER_PASS
+	plate.add_child(pv)
+
 	var name_label := Label.new()
 	name_label.text = enemy.display_name
+	name_label.theme_type_variation = "OnPaperLabel"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(name_label)
+	pv.add_child(name_label)
 
 	var hp_bar := _make_bar()
+	hp_bar.custom_minimum_size = Vector2(0, 14)
 	hp_bar.max_value = enemy.max_hp
 	hp_bar.value = enemy.hp
-	v.add_child(hp_bar)
+	pv.add_child(hp_bar)
 
 	var hp_label := Label.new()
 	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_label.theme_type_variation = "OnPaperLabelDim"
+	hp_label.add_theme_font_size_override("font_size", 12)
 	hp_label.text = "%d / %d HP" % [enemy.hp, enemy.max_hp]
-	v.add_child(hp_label)
+	pv.add_child(hp_label)
 
-	var status_label := Label.new()
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
-	status_label.text = _status_text(enemy)
-	v.add_child(status_label)
+	var statuses := _status_text(enemy)
+	if statuses != "":
+		var status_label := Label.new()
+		status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		status_label.theme_type_variation = "OnPaperLabelDim"
+		status_label.add_theme_font_size_override("font_size", 12)
+		status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		status_label.text = statuses
+		pv.add_child(status_label)
 
 	if not enemy.is_alive():
 		panel.modulate = Color(0.45, 0.45, 0.45)
@@ -318,16 +419,21 @@ func _make_enemy_panel(enemy: Combatant) -> Control:
 func _make_player_battle_panel() -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(150, 0)
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(v)
 	# Player sprite faces RIGHT, towards the enemies.
 	v.add_child(_make_portrait(RunState.class_id, true, PLAYER_TINT))
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UITheme.holder_stylebox())
+	v.add_child(plate)
 	var name_label := Label.new()
 	name_label.text = _player_display_name()
+	name_label.theme_type_variation = "OnPaperLabel"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(name_label)
+	plate.add_child(name_label)
 	return panel
 
 
@@ -425,7 +531,23 @@ func _refresh_action_buttons() -> void:
 
 func _print_log() -> void:
 	for line in engine.log_lines:
-		_log.append_text(line + "\n")
+		_log.append_text(_decorate_log_line(line) + "\n")
+
+
+## UI-side log line (threshold notes etc.) — BBCode-escaped, dim ink.
+func _log_line(text: String) -> void:
+	_log.append_text(text.replace("[", "[lb]") + "\n")
+
+
+## Escapes literal '[' for BBCode and adds dice-bold emphasis to hit lines
+## (style_combat_log wires Polymath-Bold as the log's bold font).
+func _decorate_log_line(line: String) -> String:
+	var safe := line.replace("[", "[lb]")
+	if line.contains("critical hit"):
+		return "[b][color=#c05050]%s[/color][/b]" % safe
+	if line.contains(" hits "):
+		return "[b]%s[/b]" % safe
+	return safe
 
 
 func _hint(text: String) -> void:
@@ -447,15 +569,15 @@ func _start_player_turn() -> void:
 	match _turn_effect:
 		"trembling":
 			_bonus_used = true
-			_log.append_text("[Trembling — no bonus action this turn.]\n")
+			_log_line("[Trembling — no bonus action this turn.]")
 		"reckless":
-			_log.append_text("[Reckless — only basic attacks this turn.]\n")
+			_log_line("[Reckless — only basic attacks this turn.]")
 		"paranoid":
-			_log.append_text("[Paranoid — attacks strike a random enemy.]\n")
+			_log_line("[Paranoid — attacks strike a random enemy.]")
 		"frenzied":
-			_log.append_text("[Frenzied — attacks strike a random enemy.]\n")
+			_log_line("[Frenzied — attacks strike a random enemy.]")
 		"fixated":
-			_log.append_text("[Fixated — must target the last enemy to strike you.]\n")
+			_log_line("[Fixated — must target the last enemy to strike you.]")
 
 	_refresh()
 
@@ -470,7 +592,7 @@ func _start_player_turn() -> void:
 
 	if result.get("skip", false):
 		# Frozen or catatonic — the turn is lost.
-		_log.append_text("[Turn skipped.]\n")
+		_log_line("[Turn skipped.]")
 		call_deferred("_on_end_turn_pressed")
 		return
 
@@ -541,9 +663,9 @@ func _ability_entries() -> Array[Dictionary]:
 		var label := "%s (%s)" % [a.display_name, ", ".join(cost_bits)]
 		var reason := _ability_block_reason(a)
 		entries.append({"label": label, "disabled": reason != "", "reason": reason,
-			"callback": _choose_ability.bind(a)})
+			"icon": "", "callback": _choose_ability.bind(a)})
 	if entries.is_empty():
-		entries.append({"label": "No abilities known", "disabled": true, "reason": "", "callback": Callable()})
+		entries.append({"label": "No abilities known", "disabled": true, "reason": "", "icon": "", "callback": Callable()})
 	return entries
 
 
@@ -571,9 +693,9 @@ func _spell_entries() -> Array[Dictionary]:
 			reason = "action spent"
 		var label := "%s (%d slot%s, action)" % [s.display_name, s.slot_cost, "s" if s.slot_cost > 1 else ""]
 		entries.append({"label": label, "disabled": reason != "", "reason": reason,
-			"callback": _choose_spell.bind(s)})
+			"icon": s.id, "callback": _choose_spell.bind(s)})
 	if entries.is_empty():
-		entries.append({"label": "No spells known", "disabled": true, "reason": "", "callback": Callable()})
+		entries.append({"label": "No spells known", "disabled": true, "reason": "", "icon": "", "callback": Callable()})
 	return entries
 
 
@@ -590,9 +712,9 @@ func _item_entries() -> Array[Dictionary]:
 			reason = "action spent"
 		var label := "%s (%s)" % [c.display_name, "bonus action" if c.is_bonus_action else "action"]
 		entries.append({"label": label, "disabled": reason != "", "reason": reason,
-			"callback": _use_item.bind(c)})
+			"icon": c.id, "callback": _use_item.bind(c)})
 	if entries.is_empty():
-		entries.append({"label": "No items carried", "disabled": true, "reason": "", "callback": Callable()})
+		entries.append({"label": "No items carried", "disabled": true, "reason": "", "icon": "", "callback": Callable()})
 	return entries
 
 
@@ -601,24 +723,54 @@ func _open_popup(title: String, entries: Array[Dictionary]) -> void:
 		child.queue_free()
 	var title_label := Label.new()
 	title_label.text = title
+	title_label.theme_type_variation = "OnPaperLabel"
+	title_label.add_theme_font_override("font", UITheme.dice_bold_font())
+	title_label.add_theme_font_size_override("font_size", 17)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_popup_list.add_child(title_label)
 	for e in entries:
-		var b := Button.new()
-		var text: String = e["label"]
-		if e["disabled"] and e["reason"] != "":
-			text += " — " + e["reason"]
-		b.text = text
-		b.disabled = e["disabled"]
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if not e["disabled"] and e["callback"] is Callable and e["callback"].is_valid():
-			b.pressed.connect(e["callback"])
-		_popup_list.add_child(b)
+		_popup_list.add_child(_make_popup_row(e))
 	var close := Button.new()
 	close.text = "Close"
+	close.theme_type_variation = "PaperButton"
 	close.pressed.connect(_close_popup)
 	_popup_list.add_child(close)
 	_popup_panel.visible = true
+
+
+## One popup entry as a holder-cell row: icon + name + cost, greyed with the
+## blocking reason appended when unusable.
+func _make_popup_row(e: Dictionary) -> Button:
+	var b := Button.new()
+	var text: String = e["label"]
+	if e["disabled"] and e["reason"] != "":
+		text += " — " + e["reason"]
+	b.text = text
+	b.disabled = e["disabled"]
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_stylebox_override("normal", _holder_row(UITheme.TINT_HOLDER))
+	b.add_theme_stylebox_override("hover", _holder_row(TINT_ROW_HOVER))
+	b.add_theme_stylebox_override("pressed", _holder_row(TINT_ROW_PRESSED))
+	b.add_theme_stylebox_override("disabled", _holder_row(TINT_ROW_DISABLED))
+	b.add_theme_color_override("font_disabled_color", UITheme.COLOR_INK_DIM)
+	var icon_id: String = e.get("icon", "")
+	if icon_id != "":
+		var tex: Texture2D = IconDB.get_icon(icon_id, 32)
+		if tex != null:
+			b.icon = tex
+			b.expand_icon = false
+	if not e["disabled"] and e["callback"] is Callable and e["callback"].is_valid():
+		b.pressed.connect(e["callback"])
+	return b
+
+
+func _holder_row(tint: Color) -> StyleBoxTexture:
+	var sb := UITheme.holder_stylebox()
+	sb.modulate_color = tint
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	return sb
 
 
 func _close_popup() -> void:
@@ -696,11 +848,11 @@ func _apply_target_overrides(chosen: Combatant) -> Combatant:
 			if not living.is_empty():
 				var t: Combatant = dice.pick(living)
 				if t != chosen:
-					_log.append_text("[%s — the blow lands on %s instead.]\n" % [_turn_effect.capitalize(), t.display_name])
+					_log_line("[%s — the blow lands on %s instead.]" % [_turn_effect.capitalize(), t.display_name])
 				return t
 		"fixated":
 			if _last_attacker != null and _last_attacker.is_alive() and _last_attacker != chosen:
-				_log.append_text("[Fixated — forced to target %s.]\n" % _last_attacker.display_name)
+				_log_line("[Fixated — forced to target %s.]" % _last_attacker.display_name)
 				return _last_attacker
 	return chosen
 
@@ -740,42 +892,51 @@ func _after_player_action() -> void:
 func _show_trauma_modal() -> void:
 	_close_popup()
 	_trauma_layer = _make_overlay()
-	var centre := _overlay_centre_box(_trauma_layer)
 
-	var title := Label.new()
-	title.text = "Your resolve shatters. A trauma takes hold — choose your scar."
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	centre.add_child(title)
+	var centre := VBoxContainer.new()
+	centre.set_anchors_preset(Control.PRESET_CENTER)
+	centre.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	centre.grow_vertical = Control.GROW_DIRECTION_BOTH
+	centre.add_theme_constant_override("separation", 14)
+	_trauma_layer.add_child(centre)
+
+	centre.add_child(_banner_label(
+		"Your resolve shatters — choose your scar.", 18))
 
 	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 12)
+	cards.add_theme_constant_override("separation", 14)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	centre.add_child(cards)
 
 	for trauma in Trauma.pick_three(dice):
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(230, 200)
+		card.custom_minimum_size = Vector2(250, 230)
+		card.add_theme_stylebox_override("panel", UITheme.paper_panel())
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 6)
 		card.add_child(cv)
 		var name_l := Label.new()
 		name_l.text = trauma["name"]
+		name_l.theme_type_variation = "OnPaperLabel"
+		name_l.add_theme_font_override("font", UITheme.dice_bold_font())
+		name_l.add_theme_font_size_override("font_size", 17)
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_l.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
 		cv.add_child(name_l)
 		var neg := Label.new()
 		neg.text = "Curse: " + trauma["negative"]
 		neg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		neg.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		neg.add_theme_color_override("font_color", INK_RED)
 		cv.add_child(neg)
 		var pos := Label.new()
 		pos.text = "Boon: " + trauma["positive"]
 		pos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pos.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		pos.add_theme_color_override("font_color", UITheme.COLOR_RESOLVE)
+		pos.add_theme_color_override("font_color", INK_GREEN)
 		cv.add_child(pos)
 		var accept := Button.new()
 		accept.text = "Accept"
+		accept.theme_type_variation = "PaperButton"
 		accept.pressed.connect(_on_trauma_chosen.bind(trauma["id"]))
 		cv.add_child(accept)
 		cards.add_child(card)
@@ -833,30 +994,42 @@ func _show_victory() -> void:
 	RunState.gain_xp(xp)
 	RunState.kills += engine.enemies.size()
 
-	var drop_line := ""
+	var drop: Dictionary = {}
 	if dice.range_int(1, 100) <= DROP_CHANCE_PERCENT:
-		drop_line = _roll_drop()
+		drop = _roll_drop()
 
 	_result_layer = _make_overlay()
 	var centre := _overlay_centre_box(_result_layer)
-	var title := Label.new()
-	title.text = "Victory!"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
-	centre.add_child(title)
-	var body := Label.new()
-	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.text = "Gold earned: %d\nXP earned: %d (level %d)" % [gold, xp, RunState.level]
-	if drop_line != "":
-		body.text += "\n" + drop_line
-	centre.add_child(body)
+	centre.add_child(_banner_label("Victory!", 22))
+	centre.add_child(_reward_row("gold", "Gold earned: %d" % gold))
+	centre.add_child(_reward_row("xp", "XP earned: %d  (level %d)" % [xp, RunState.level]))
+	if not drop.is_empty():
+		centre.add_child(_reward_row(drop["icon_id"], drop["line"]))
 	var cont := Button.new()
 	cont.text = "Continue"
+	cont.theme_type_variation = "PaperButton"
 	cont.pressed.connect(_on_victory_continue)
 	centre.add_child(cont)
 
 
-func _roll_drop() -> String:
+## Icon + ink text reward line for the victory modal.
+func _reward_row(icon_id: String, text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var icon := _make_icon(icon_id, 24)
+	if icon != null:
+		row.add_child(icon)
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = "OnPaperLabel"
+	row.add_child(l)
+	return row
+
+
+## Rolls the victory drop. Returns {} when the pool is empty, otherwise
+## {"line": display text, "icon_id": IconDB id of the dropped item}.
+func _roll_drop() -> Dictionary:
 	var pool: Array = []
 	# "scroll_elements" is a no-op drop until the spell-select flow exists
 	# (see data/consumables/scroll_elements.tres TODO) — excluded until
@@ -868,16 +1041,18 @@ func _roll_drop() -> String:
 	for id in ContentDB.weapons:
 		pool.append({"kind": "weapon", "id": id})
 	if pool.is_empty():
-		return ""
+		return {}
 	var drop: Dictionary = dice.pick(pool)
 	if drop["kind"] == "consumable":
 		RunState.consumables.append(drop["id"])
 		var c: ConsumableData = ContentDB.get_consumable(drop["id"])
-		return "Found: %s" % (c.display_name if c != null else drop["id"])
+		var line := "Found: %s" % (c.display_name if c != null else drop["id"])
+		return {"line": line, "icon_id": drop["id"]}
 	else:
 		RunState.weapon_id = drop["id"]
 		var w: WeaponData = ContentDB.get_weapon(drop["id"])
-		return "Found and equipped: %s" % (w.display_name if w != null else drop["id"])
+		var line := "Found and equipped: %s" % (w.display_name if w != null else drop["id"])
+		return {"line": line, "icon_id": drop["id"]}
 
 
 func _on_victory_continue() -> void:
@@ -904,13 +1079,10 @@ func _show_defeat() -> void:
 	RunState.defeat = true
 	_result_layer = _make_overlay()
 	var centre := _overlay_centre_box(_result_layer)
-	var title := Label.new()
-	title.text = "You have fallen."
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
-	centre.add_child(title)
+	centre.add_child(_banner_label("You have fallen.", 20))
 	var cont := Button.new()
 	cont.text = "Continue"
+	cont.theme_type_variation = "PaperButton"
 	cont.pressed.connect(_on_defeat_continue)
 	centre.add_child(cont)
 
@@ -938,6 +1110,7 @@ func _make_overlay() -> Control:
 
 func _overlay_centre_box(layer: Control) -> VBoxContainer:
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UITheme.paper_panel())
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
