@@ -42,11 +42,12 @@ func defence_mod() -> int:
 
 
 func total_dr() -> int:
+	# Enemy DR lives in `dr` (copied from EnemyData by
+	# EncounterBuilder.enemy_to_combatant); adding enemy_data.dr here as well
+	# double-counted it (e.g. Corrupted Knight DR 3 became 6 vs GDD §27).
 	var total := dr
 	if armour != null:
 		total += armour.dr
-	if enemy_data != null:
-		total += enemy_data.dr
 	return total
 
 
