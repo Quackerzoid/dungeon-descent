@@ -11,45 +11,61 @@ class_name SpriteDB
 
 ## The 32rogues pack sprites face LEFT natively. If your sprites face right,
 ## flip this to false — it is the only line that controls sprite mirroring.
+## Verified for Task 22 by zooming into archer sprites (rogues.png "ranger",
+## monsters.png "goblin archer" and "skeleton archer"): each bow's draw hand
+## is on the right with the bow/arrowhead to the left, i.e. the character is
+## shooting (and therefore facing) left — confirming true is correct here.
 const PACK_FACES_LEFT := true
 
 const ASSET_DIR := "res://assets/32rogues"
 const TILE := 32
 
 ## id -> {sheet: String, x: int, y: int}  (x/y are 32x32 GRID coordinates,
-## i.e. column/row in the sheet, not pixels). Uncomment a row and fill in the
-## real x/y once you know where the sprite sits in the sheet.
+## i.e. column/row in the sheet, not pixels).
+##
+## Coordinates were derived from the sheets' .txt descriptors ("ROW.LETTER.
+## name", 1-based row, a=leftmost column) and cross-checked by rendering an
+## annotated, upscaled copy of each sheet and visually matching cells (Task
+## 22). IMPORTANT: monsters.png matches its .txt row numbers exactly with no
+## gaps, but rogues.txt and animals.txt both contain off-by-one row-number
+## typos partway through (a row-continuation entry is mislabeled with the
+## next row number, e.g. rogues.txt's "6.f. warlock" actually sits in row 5,
+## and animals.txt's "3.c. orangutan" actually sits in row 2 — every row
+## after that point in animals.txt is printed one higher than its real
+## pixel row). The x/y below are the verified real grid positions, not a
+## blind transcription of the .txt row numbers; see the trailing comment on
+## each entry for the .txt label it was matched against.
 const ATLAS_MAP: Dictionary = {
 	# --- Classes (rogues.png) -------------------------------------------
-	# "warrior":          {"sheet": "res://assets/32rogues/rogues.png", "x": 0, "y": 0},
-	# "archer":           {"sheet": "res://assets/32rogues/rogues.png", "x": 0, "y": 0},
-	# "mage":             {"sheet": "res://assets/32rogues/rogues.png", "x": 0, "y": 0},
-	# "priest":           {"sheet": "res://assets/32rogues/rogues.png", "x": 0, "y": 0},
-	# "paladin":          {"sheet": "res://assets/32rogues/rogues.png", "x": 0, "y": 0},
+	"warrior":          {"sheet": "res://assets/32rogues/rogues.png", "x": 0, "y": 1},  # rogues.txt 2.a "knight"
+	"archer":           {"sheet": "res://assets/32rogues/rogues.png", "x": 2, "y": 0},  # rogues.txt 1.c "ranger"
+	"mage":             {"sheet": "res://assets/32rogues/rogues.png", "x": 1, "y": 4},  # rogues.txt 5.b "male wizard"
+	"priest":           {"sheet": "res://assets/32rogues/rogues.png", "x": 1, "y": 2},  # rogues.txt 3.b "priest"
+	"paladin":          {"sheet": "res://assets/32rogues/rogues.png", "x": 4, "y": 2},  # rogues.txt 3.e "templar"
 	# --- Goblins (monsters.png) -----------------------------------------
-	# "goblin_warrior":   {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "goblin_archer":    {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "goblin_shaman":    {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "goblin_brute":     {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "goblin_berserker": {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "goblin_king":      {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# --- Beasts (animals.png) -------------------------------------------
-	# "giant_rat":        {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},
-	# "snake":            {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},
-	# "wolf":             {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},
-	# "giant_wolf":       {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},
-	# "dire_wolf":        {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},
-	# "giant_spider":     {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},
-	# "giant_centipede":  {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},
-	# "bear":             {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},
-	# --- Cultists (monsters.png) ----------------------------------------
-	# "cultist_initiate": {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "cultist_acolyte":  {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "cultist_zealot":   {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "cultist_hexer":    {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "cult_ritualist":   {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "corrupted_knight": {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
-	# "ogre":             {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 0},
+	"goblin_warrior":   {"sheet": "res://assets/32rogues/monsters.png", "x": 2, "y": 0},  # monsters.txt 1.c "goblin"
+	"goblin_archer":    {"sheet": "res://assets/32rogues/monsters.png", "x": 5, "y": 0},  # monsters.txt 1.f "goblin archer"
+	"goblin_shaman":    {"sheet": "res://assets/32rogues/monsters.png", "x": 6, "y": 0},  # monsters.txt 1.g "goblin mage"
+	"goblin_brute":     {"sheet": "res://assets/32rogues/monsters.png", "x": 7, "y": 0},  # monsters.txt 1.h "goblin brute"
+	"goblin_berserker": {"sheet": "res://assets/32rogues/monsters.png", "x": 3, "y": 0},  # monsters.txt 1.d "orc blademaster" (no dedicated berserker sprite; closest aggressive melee goblinoid)
+	"goblin_king":      {"sheet": "res://assets/32rogues/monsters.png", "x": 4, "y": 0},  # monsters.txt 1.e "orc warchief"
+	# --- Beasts (animals.png / monsters.png) -----------------------------
+	"giant_rat":        {"sheet": "res://assets/32rogues/monsters.png", "x": 11, "y": 6}, # monsters.txt 7.l "giant rat"
+	"snake":            {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 7},   # animals.txt printed "9.a. snake" but real pixel row is 8 (1-based) -- verified visually
+	"wolf":             {"sheet": "res://assets/32rogues/animals.png", "x": 6, "y": 4},   # animals.txt printed "6.g. wolf" but real pixel row is 5 (1-based) -- verified visually
+	"giant_wolf":       {"sheet": "res://assets/32rogues/monsters.png", "x": 5, "y": 6},  # monsters.txt 7.f "lycanthrope" (larger wolf-monster, distinct from wolf/dire_wolf)
+	"dire_wolf":        {"sheet": "res://assets/32rogues/monsters.png", "x": 10, "y": 6}, # monsters.txt 7.k "warg/dire wolf"
+	"giant_spider":     {"sheet": "res://assets/32rogues/monsters.png", "x": 8, "y": 6},  # monsters.txt 7.i "giant spider"
+	"giant_centipede":  {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 6},  # monsters.txt 7.a "giant centipede"
+	"bear":             {"sheet": "res://assets/32rogues/animals.png", "x": 0, "y": 0},   # animals.txt 1.a "grizzly bear"
+	# --- Cultists (rogues.png / monsters.png) ----------------------------
+	"cultist_initiate": {"sheet": "res://assets/32rogues/rogues.png", "x": 0, "y": 2},    # rogues.txt 3.a "monk"
+	"cultist_acolyte":  {"sheet": "res://assets/32rogues/rogues.png", "x": 5, "y": 2},    # rogues.txt 3.f "schema monk"
+	"cultist_zealot":   {"sheet": "res://assets/32rogues/monsters.png", "x": 3, "y": 5},  # monsters.txt 6.d "cultist"
+	"cultist_hexer":    {"sheet": "res://assets/32rogues/monsters.png", "x": 4, "y": 5},  # monsters.txt 6.e "hag/witch"
+	"cult_ritualist":   {"sheet": "res://assets/32rogues/rogues.png", "x": 6, "y": 2},    # rogues.txt 3.g "elder schema monk"
+	"corrupted_knight": {"sheet": "res://assets/32rogues/monsters.png", "x": 3, "y": 4},  # monsters.txt 5.d "death knight"
+	"ogre":             {"sheet": "res://assets/32rogues/monsters.png", "x": 0, "y": 1},  # monsters.txt 2.a "ettin"
 }
 
 
