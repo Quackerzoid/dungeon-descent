@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
+	load("res://tests/test_base.gd")
 	var total_fail := 0
 	var total_checks := 0
 	var dir := DirAccess.open("res://tests")
