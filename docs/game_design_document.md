@@ -1350,6 +1350,11 @@ Each Shop node stocks: 2 weapons, 1 armour piece, 3 consumables, and both the HP
 — **Colossal Trident** — noted for future Legendary weapon design
 
 ### Still To Be Designed
+— Resistances and vulnerabilities finalised with specific values
+— Offhand items (tomes, orbs; shield defence bonus is defined)
+— Event encounters (mechanics defined in v1 build; doc section pending)
+— Inventory system
+— Resolve depletion and restoration exact amounts (combat values defined in v1 build; doc section pending)
 — Floor 2 enemy stat blocks and abilities
 — Floor 3, 4 enemy categories and rosters
 — Elite and boss rosters beyond Floor 1
