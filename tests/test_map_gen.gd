@@ -135,20 +135,31 @@ func _check_map(layers: Array, seed_value: int) -> void:
 	for n in _all_nodes(layers):
 		assert_true(reaches_boss.has(n.id), "seed %d: node %d reaches boss" % [seed_value, n.id])
 
-	# minimum counts (allow relaxed by 1 due to retry-relax fallback)
+	# at least 2 distinct paths from start to boss (GDD §10): layer 0 has >=2
+	# nodes and no single-edge bottleneck between any two adjacent layers.
+	assert_true(layers[0].size() >= 2, "seed %d: layer 0 has >=2 nodes for two-path guarantee" % seed_value)
+	for li in range(NUM_LAYERS - 1):
+		var edge_count := 0
+		for n in layers[li]:
+			edge_count += n.next.size()
+		assert_true(edge_count >= 2, "seed %d: no single-edge bottleneck between layer idx %d and %d" % [seed_value, li, li + 1])
+
+	# minimum counts (full minimums; seeds 0-29 must not need the relax fallback)
 	var counts := {"combat": 0, "elite": 0, "rest": 0, "event": 0, "treasure": 0, "shop": 0, "boss": 0}
 	for n in _all_nodes(layers):
 		counts[n.type] += 1
-	assert_true(counts["combat"] >= MIN_COMBAT - 1, "seed %d: combat min" % seed_value)
-	assert_true(counts["elite"] >= MIN_ELITE - 1, "seed %d: elite min" % seed_value)
-	assert_true(counts["rest"] >= MIN_REST - 1, "seed %d: rest min" % seed_value)
-	assert_true(counts["event"] >= MIN_EVENT - 1, "seed %d: event min" % seed_value)
-	assert_true(counts["treasure"] >= MIN_TREASURE - 1, "seed %d: treasure min" % seed_value)
-	assert_true(counts["shop"] >= MIN_SHOP - 1, "seed %d: shop min" % seed_value)
+	assert_true(counts["combat"] >= MIN_COMBAT, "seed %d: combat min" % seed_value)
+	assert_true(counts["elite"] >= MIN_ELITE, "seed %d: elite min" % seed_value)
+	assert_true(counts["rest"] >= MIN_REST, "seed %d: rest min" % seed_value)
+	assert_true(counts["event"] >= MIN_EVENT, "seed %d: event min" % seed_value)
+	assert_true(counts["treasure"] >= MIN_TREASURE, "seed %d: treasure min" % seed_value)
+	assert_true(counts["shop"] >= MIN_SHOP, "seed %d: shop min" % seed_value)
 
 func test_generated_maps_seeds_0_to_29():
 	for seed_value in range(0, 30):
 		var dice := Dice.new(seed_value)
 		var result: Dictionary = MapGenerator.generate(dice, 1)
 		assert_true(result.has("layers"), "seed %d: result has layers" % seed_value)
+		assert_true(result.has("relaxed"), "seed %d: result has relaxed key" % seed_value)
+		assert_true(not result["relaxed"], "seed %d: expected no relaxation" % seed_value)
 		_check_map(result["layers"], seed_value)

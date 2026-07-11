@@ -31,7 +31,7 @@ static func generate(dice: Dice, floor_num: int) -> Dictionary:
 		attempt += 1
 		var layers = _try_build(dice, num_layers, min_per_layer, max_per_layer, mins)
 		if layers != null:
-			return {"layers": layers}
+			return {"layers": layers, "relaxed": false}
 
 	push_warning("MapGenerator: exhausted %d attempts, relaxing minimums by 1" % MAX_ATTEMPTS)
 	var relaxed_mins := {}
@@ -43,11 +43,12 @@ static func generate(dice: Dice, floor_num: int) -> Dictionary:
 		attempt += 1
 		var layers = _try_build(dice, num_layers, min_per_layer, max_per_layer, relaxed_mins)
 		if layers != null:
-			return {"layers": layers}
+			return {"layers": layers, "relaxed": true}
 
 	# Last resort: return whatever the final attempt produced even if validation
 	# technically failed (should not happen in practice).
-	return {"layers": _try_build(dice, num_layers, min_per_layer, max_per_layer, relaxed_mins, false)}
+	push_warning("MapGenerator: falling back to unvalidated map after exhausting all attempts")
+	return {"layers": _try_build(dice, num_layers, min_per_layer, max_per_layer, relaxed_mins, false), "relaxed": true}
 
 static func _try_build(dice: Dice, num_layers: int, min_per_layer: int, max_per_layer: int,
 		mins: Dictionary, validate: bool = true):
@@ -340,6 +341,18 @@ static func _validate(layers: Array, mins: Dictionary) -> bool:
 					rqueue.append(pred)
 	for n in all_nodes:
 		if not reaches_boss.has(n["id"]):
+			return false
+
+	# at least 2 distinct paths from start to boss (GDD §10): require layer 0 to
+	# have >=2 nodes and no single-edge bottleneck between any two adjacent
+	# layers. This guarantees >=2 edge-distinct start->boss routes in the DAG.
+	if layers[0].size() < 2:
+		return false
+	for li in range(num_layers - 1):
+		var edge_count := 0
+		for n in layers[li]:
+			edge_count += n["next"].size()
+		if edge_count < 2:
 			return false
 
 	# minimums
