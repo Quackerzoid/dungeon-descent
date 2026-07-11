@@ -177,6 +177,7 @@ func _build_ui() -> void:
 	_log.scroll_following = true
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.focus_mode = Control.FOCUS_NONE
+	UITheme.style_combat_log(_log)
 	root.add_child(_log)
 
 	_turn_hint = Label.new()
