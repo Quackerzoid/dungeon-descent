@@ -174,6 +174,119 @@ func test_shield_grants_defence_bonus():
 	e.player_attack(g)
 	assert_eq(g.hp, 8, "shield bonus caused miss")
 
+func test_discharge_kill_grants_kill_resolve():
+	var p := _mk_player(); var g := _mk_goblin()
+	g.hp = 1; g.max_hp = 1
+	g.statuses["static_charge"] = 4
+	p.spell_slots = 1; p.max_slots = 1
+	var s := SpellData.new()
+	s.slot_cost = 1; s.roll_type = "status"; s.applies_status = "static_charge"
+	s.dice_count = 0
+	var e := CombatEngine.new()
+	p.resolve.drain(5)
+	var before: int = p.resolve.value
+	e.init(p, [g], FixedDice.new([15, 5]))
+	e.player_cast(s, g)
+	assert_true(not g.is_alive(), "discharge killed the goblin")
+	assert_eq(p.resolve.value, before + 2, "discharge kill grants +2 resolve")
+
+func test_begin_turn_dot_respects_dr_for_bleed_not_poison():
+	var p := _mk_player()
+	p.dr = 3
+	p.statuses["bleeding"] = 1
+	p.statuses["poison"] = {"applier_roll": 0}
+	var e := CombatEngine.new()
+	# bleed d4=4 -> apply_dr(4,3)=1 ; poison d4=4 raw (ignores DR)
+	e.init(p, [_mk_goblin()], FixedDice.new([4, 4]))
+	e.begin_turn()
+	assert_eq(p.hp, 20 - (1 + 4), "bleed reduced by DR, poison ignores DR")
+
+func test_consecrate_grants_bonus_on_next_turn():
+	var p := _mk_player(); var g := _mk_goblin()
+	p.spell_slots = 1; p.max_slots = 1
+	var e := CombatEngine.new()
+	e.init(p, [g], FixedDice.new([]))
+	e.player_ability(_mk_ability("consecrate", 1), p)
+	# Simulate the start of the player's next turn (ticks temp buffs).
+	e.begin_turn()
+	# consecrate bonus should still be active this turn: atk 10 +3(str) +2(consecrate) = 15
+	# vs def 10 +0 = 10 -> hit; dmg d8=1 +3 = 4
+	e.dice = FixedDice.new([10, 10, 1])
+	e.player_attack(g)
+	assert_eq(g.hp, 4, "consecrate bonus still active on the recipient's next turn")
+
+func test_dead_target_cannot_be_attacked_or_re_credited():
+	var p := _mk_player(); var g := _mk_goblin()
+	g.hp = 0
+	var e := CombatEngine.new()
+	var before: int = p.resolve.value
+	e.init(p, [g], FixedDice.new([]))
+	e.player_attack(g)
+	assert_eq(p.resolve.value, before, "no kill credit re-granted for an already-dead target")
+
+func test_ogre_slam_respects_auto_miss():
+	var p := _mk_player(); var ogre := _mk_goblin()
+	ogre.display_name = "Ogre"
+	ogre.temp["auto_miss"] = true
+	var ed := EnemyData.new()
+	ed.special_id = "ogre_telegraph"
+	ogre.enemy_data = ed
+	ogre.temp["telegraphed"] = true
+	var e := CombatEngine.new()
+	e.init(p, [ogre], FixedDice.new([]))
+	e.enemy_take_turn()
+	assert_eq(p.hp, 20, "auto_miss prevented the ogre slam")
+	assert_true(not ogre.temp.has("auto_miss"), "auto_miss flag consumed")
+
+func test_goblin_king_summon_respects_skip_bonus_action():
+	var p := _mk_player(); var king := _mk_goblin()
+	king.display_name = "Goblin King"
+	king.temp["skip_bonus_action"] = true
+	var ed := EnemyData.new()
+	ed.special_id = "goblin_king_summon"
+	king.enemy_data = ed
+	var e := CombatEngine.new()
+	# weapon attack: atk d20=2 vs def d20=19 -> miss, no damage dice needed
+	e.init(p, [king], FixedDice.new([2, 19]))
+	e.enemy_take_turn()
+	assert_eq(e.enemies.size(), 1, "no goblin summoned when bonus action is skipped")
+	assert_true(not king.temp.has("skip_bonus_action"), "skip_bonus_action flag consumed")
+
+func test_spell_attack_respects_wolf_full_dex_defence():
+	var p := _mk_player(); var g := _mk_goblin()
+	g.stats.dexterity = 9
+	var ed := EnemyData.new()
+	ed.special_id = "wolf_full_dex_defence"
+	g.enemy_data = ed
+	p.spell_slots = 1; p.max_slots = 1
+	var s := SpellData.new()
+	s.dice_count = 1; s.dice_sides = 6; s.slot_cost = 1; s.roll_type = "spell"
+	var e := CombatEngine.new()
+	# atk arc mod 0 vs def full dex mod 4: atk d20=10+0=10 vs def d20=10+4=14 -> miss
+	e.init(p, [g], FixedDice.new([10, 10]))
+	e.player_cast(s, g)
+	assert_eq(g.hp, 8, "full dex defence applies to spell attacks and turns the hit into a miss")
+
+func test_add_buff_stacks_amount_and_takes_max_duration():
+	var p := _mk_player(); var g := _mk_goblin()
+	var e := CombatEngine.new()
+	e.init(p, [g], FixedDice.new([]))
+	e.player_ability(_mk_ability("iron_stance"), p)
+	e.player_ability(_mk_ability("iron_stance"), p)
+	var buff = p.temp["dr_bonus"]
+	assert_eq(int(buff["amount"]), 6, "dr_bonus amounts stack (3 + 3)")
+	assert_eq(int(buff["turns"]), 1, "duration takes the max of the two (1 and 1)")
+
+func test_unknown_effect_id_does_not_consume_slot_or_charge():
+	var p := _mk_player(); var g := _mk_goblin()
+	p.spell_slots = 2; p.max_slots = 2
+	var a := _mk_ability("not_a_real_effect", 1, false, true)
+	var e := CombatEngine.new()
+	e.init(p, [g], FixedDice.new([]))
+	e.player_ability(a, g)
+	assert_eq(p.spell_slots, 2, "slot not consumed for unknown effect_id")
+	assert_true(not p.used_once_abilities.has(a.id), "once-per-combat charge not consumed for unknown effect_id")
+
 func test_crit_restores_resolve_and_fumble_drains():
 	var p := _mk_player(); var g := _mk_goblin()
 	g.max_hp = 30; g.hp = 30

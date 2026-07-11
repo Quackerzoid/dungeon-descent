@@ -60,7 +60,9 @@ func begin_turn() -> Dictionary:
 	var tick := StatusEngine.tick_start_of_turn(actor.statuses, dice)
 	for line in tick.lines:
 		log_lines.append("%s: %s" % [actor.display_name, line])
-	var status_dmg: int = tick.damage + tick.dr_ignoring_damage
+	# Bleed/burn respect DR; poison (dr_ignoring_damage) bypasses it entirely.
+	var dr_dmg := ContestResolver.apply_dr(tick.damage, actor.total_dr() + _buff(actor, "dr_bonus"))
+	var status_dmg: int = dr_dmg + tick.dr_ignoring_damage
 	if status_dmg > 0:
 		actor.take_damage(status_dmg)
 		if actor.is_player:
@@ -132,6 +134,10 @@ func player_cast(spell: SpellData, target: Combatant) -> void:
 
 func player_ability(ability: AbilityData, target: Combatant) -> void:
 	log_lines.clear()
+	if not (ability.effect_id in KNOWN_EFFECTS):
+		push_warning("Unknown ability effect_id: %s" % ability.effect_id)
+		log_lines.append("Nothing happens.")
+		return
 	if ability.once_per_combat and ability.id in player.used_once_abilities:
 		log_lines.append("%s has already been used this combat." % ability.display_name)
 		return
@@ -239,8 +245,13 @@ func player_ability(ability: AbilityData, target: Combatant) -> void:
 			if r.hit:
 				log_lines.append("Radiant light shakes %s's will!" % target.display_name)
 		"consecrate":
-			_add_buff(player, "roll_bonus", 2, 1)
-			log_lines.append("The ground is consecrated — +2 to all rolls this turn.")
+			# GDD §16: +2 to all rolls on the recipient's *next* turn. Buffs are
+			# decremented in _tick_temp at the start of the recipient's turn,
+			# before that turn's actions run — so a 1-turn buff added now would
+			# already be expired by the time "next turn" arrives. 2 turns lets
+			# it survive that first tick and stay active for the full next turn.
+			_add_buff(player, "roll_bonus", 2, 2)
+			log_lines.append("The ground is consecrated — +2 to all rolls on the next turn.")
 		"divine_shield":
 			player.temp["shield_hp"] = int(player.temp.get("shield_hp", 0)) + DIVINE_SHIELD_HP
 			log_lines.append("A divine shield surrounds %s (%d absorption)." % [player.display_name, DIVINE_SHIELD_HP])
@@ -299,7 +310,11 @@ func enemy_take_turn() -> void:
 
 	match special:
 		"goblin_king_summon":
-			_summon_goblin(actor)
+			if actor.temp.get("skip_bonus_action", false):
+				actor.temp.erase("skip_bonus_action")
+				log_lines.append("%s is too staggered to summon reinforcements!" % actor.display_name)
+			else:
+				_summon_goblin(actor)
 			_weapon_attack(actor, player)
 		"ogre_telegraph":
 			if actor.temp.has("telegraphed"):
@@ -337,11 +352,18 @@ func _summon_goblin(king: Combatant) -> void:
 	g.max_hp = 8; g.hp = 8
 	g.weapon = WeaponData.new()
 	g.temp["summoned"] = true
+	# TODO: summoned Goblin Warriors have enemy_data=null, so they currently
+	# grant no XP/gold on death. Wire up reward handling for summons as part
+	# of the reward task.
 	enemies.append(g)
 	log_lines.append("%s summons a Goblin Warrior to the fray!" % king.display_name)
 
 
 func _ogre_slam(ogre: Combatant) -> void:
+	if ogre.temp.get("auto_miss", false):
+		ogre.temp.erase("auto_miss")
+		log_lines.append("%s's slam goes wide — the called shot did its work!" % ogre.display_name)
+		return
 	var atk_mod := _attack_mod_total(ogre)
 	var def_mod := _defence_mod_total(player)
 	var res := ContestResolver.attack(dice, atk_mod, def_mod, _defence_bonus(player) + 3)
@@ -357,6 +379,9 @@ func _ogre_slam(ogre: Combatant) -> void:
 # --- Attack resolution -----------------------------------------------------
 
 func _weapon_attack(attacker: Combatant, defender: Combatant, hit_bonus := 0, dmg_bonus := 0, extra_dice: Array = []) -> Dictionary:
+	if not defender.is_alive():
+		log_lines.append("%s is already defeated." % defender.display_name)
+		return {"hit": false, "crit": false, "fumble": false}
 	if attacker.temp.get("auto_miss", false):
 		attacker.temp.erase("auto_miss")
 		log_lines.append("%s's attack goes wide — the called shot did its work!" % attacker.display_name)
@@ -415,8 +440,11 @@ func _weapon_attack(attacker: Combatant, defender: Combatant, hit_bonus := 0, dm
 
 
 func _spell_attack(caster: Combatant, target: Combatant, count: int, sides: int, element: String, applies_status: String, hit_bonus := 0, defend_stat := "dex") -> Dictionary:
+	if not target.is_alive():
+		log_lines.append("%s is already defeated." % target.display_name)
+		return {"hit": false, "crit": false, "fumble": false}
 	var atk_mod := caster.stats.mod("arc") + _roll_bonus(caster) + hit_bonus
-	var def_mod := target.stats.half(defend_stat) + StatusEngine.stat_penalty(target.statuses, defend_stat) + _roll_bonus(target) + _buff(target, "def_bonus")
+	var def_mod := _defence_mod_total(target, defend_stat)
 	var res := ContestResolver.attack(dice, atk_mod, def_mod, _defence_bonus(target))
 
 	if res.fumble:
@@ -439,7 +467,7 @@ func _spell_attack(caster: Combatant, target: Combatant, count: int, sides: int,
 		var dmg := ContestResolver.damage(dice, count, sides, 0, res.crit)
 		_deal_damage(caster, target, dmg, element)
 	if applies_status != "" and target.is_alive():
-		_apply_status(target, applies_status)
+		_apply_status(target, applies_status, caster)
 	return res
 
 
@@ -478,7 +506,7 @@ func _deal_damage(source: Combatant, target: Combatant, dmg: int, damage_type: S
 
 	if dealt > 0 and target.is_player:
 		_drain_resolve(1, "the wound")
-	if not target.is_alive():
+	if dealt > 0 and not target.is_alive():
 		log_lines.append("%s is slain!" % target.display_name)
 		if source.is_player and source.resolve != null:
 			source.resolve.restore(2)
@@ -489,7 +517,7 @@ func _deal_damage(source: Combatant, target: Combatant, dmg: int, damage_type: S
 func _apply_on_hit_statuses(attacker: Combatant, defender: Combatant) -> void:
 	if attacker.enemy_data != null:
 		if attacker.enemy_data.on_hit_status != "":
-			_apply_status(defender, attacker.enemy_data.on_hit_status)
+			_apply_status(defender, attacker.enemy_data.on_hit_status, attacker)
 		match attacker.enemy_data.special_id:
 			"hexer_drain":
 				log_lines.append("%s's hex gnaws at %s's mind!" % [attacker.display_name, defender.display_name])
@@ -499,19 +527,33 @@ func _apply_on_hit_statuses(attacker: Combatant, defender: Combatant) -> void:
 		attacker.temp["poison_arrows"] = int(attacker.temp["poison_arrows"]) - 1
 		if attacker.temp["poison_arrows"] <= 0:
 			attacker.temp.erase("poison_arrows")
-		_apply_status(defender, "poison")
+		_apply_status(defender, "poison", attacker)
 
 
-func _apply_status(target: Combatant, status: String) -> void:
+func _apply_status(target: Combatant, status: String, source: Combatant = null) -> void:
 	var ctx := {}
 	for line in StatusEngine.apply(target.statuses, status, dice, ctx):
 		log_lines.append("%s: %s" % [target.display_name, line])
 	if ctx.has("discharge_damage"):
+		# Static discharge bypasses DR/defence by design, but still respects
+		# shield absorption and feeds the same resolve economy as normal damage.
 		var discharge: int = ctx["discharge_damage"]
-		var dealt := target.take_damage(discharge)
-		log_lines.append("%s takes %d discharge damage (%d HP remaining)." % [target.display_name, dealt, target.hp])
-		if not target.is_alive():
-			log_lines.append("%s is slain!" % target.display_name)
+		var shield := int(target.temp.get("shield_hp", 0))
+		if shield > 0:
+			var absorbed := mini(shield, discharge)
+			target.temp["shield_hp"] = shield - absorbed
+			discharge -= absorbed
+			log_lines.append("%s's shield absorbs %d discharge damage." % [target.display_name, absorbed])
+		if discharge > 0:
+			var dealt := target.take_damage(discharge)
+			log_lines.append("%s takes %d discharge damage (%d HP remaining)." % [target.display_name, dealt, target.hp])
+			if dealt > 0 and target.is_player:
+				_drain_resolve(1, "the discharge")
+			if dealt > 0 and not target.is_alive():
+				log_lines.append("%s is slain!" % target.display_name)
+				if source != null and source.is_player and source.resolve != null:
+					source.resolve.restore(2)
+					log_lines.append("%s's resolve hardens with the kill (+2)." % source.display_name)
 
 
 # --- Modifier maths --------------------------------------------------------
@@ -520,10 +562,14 @@ func _attack_mod_total(c: Combatant) -> int:
 	return c.attack_mod() + _roll_bonus(c) + _turn_effect_penalty(c)
 
 
-func _defence_mod_total(c: Combatant) -> int:
-	var base := c.defence_mod()
-	if c.enemy_data != null and c.enemy_data.special_id == "wolf_full_dex_defence":
-		base = c.stats.mod("dex") + StatusEngine.stat_penalty(c.statuses, "dex")
+func _defence_mod_total(c: Combatant, defend_stat := "dex") -> int:
+	var base: int
+	if defend_stat == "dex":
+		base = c.defence_mod()
+		if c.enemy_data != null and c.enemy_data.special_id == "wolf_full_dex_defence":
+			base = c.stats.mod("dex") + StatusEngine.stat_penalty(c.statuses, "dex")
+	else:
+		base = c.stats.half(defend_stat) + StatusEngine.stat_penalty(c.statuses, defend_stat)
 	return base + _roll_bonus(c) + _buff(c, "def_bonus") + _turn_effect_penalty(c)
 
 
@@ -569,7 +615,16 @@ func _buff(c: Combatant, key: String) -> int:
 
 
 func _add_buff(c: Combatant, key: String, amount: int, turns: int) -> void:
-	c.temp[key] = {"amount": amount, "turns": turns}
+	# Stacking rule (deliberately simple, not a full stacking-rules system):
+	# a second application of the same buff id sums the amounts and keeps the
+	# longer of the two remaining durations, rather than overwriting.
+	var existing = c.temp.get(key)
+	if existing is Dictionary:
+		var new_amount: int = int(existing.get("amount", 0)) + amount
+		var new_turns: int = maxi(int(existing.get("turns", 0)), turns)
+		c.temp[key] = {"amount": new_amount, "turns": new_turns}
+	else:
+		c.temp[key] = {"amount": amount, "turns": turns}
 
 
 func _tick_temp(c: Combatant) -> void:
