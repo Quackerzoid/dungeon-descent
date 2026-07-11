@@ -1,0 +1,851 @@
+extends Control
+## Combat scene (Task 14) — a thin view over CombatEngine. All rules live in
+## the engine; this script builds the UI, drives the turn loop, and prints
+## engine.log_lines into the combat log.
+
+const MAP_SCENE := "res://scenes/map_view.tscn"
+const MENU_SCENE := "res://scenes/main_menu.tscn"
+const RUN_END_SCENE := "res://scenes/run_end.tscn"
+
+const NODE_CLEAR_XP := 15
+const DROP_CHANCE_PERCENT := 30
+
+const CATEGORY_TINTS := {
+	"goblins": Color(0.24, 0.42, 0.20),
+	"beasts": Color(0.42, 0.30, 0.17),
+	"cultists": Color(0.36, 0.20, 0.42),
+}
+const BOSS_TINT := Color(0.38, 0.08, 0.08)
+
+## effect_ids that never need an enemy target (self/party or auto-targeted).
+const SELF_TARGET_EFFECTS: Array[String] = [
+	"war_cry", "iron_stance", "second_wind", "poisoned_arrows",
+	"elemental_surge", "mana_shield", "mend", "soothe_mind", "sanctuary",
+	"purge", "divine_intervention", "divine_shield", "consecrate",
+	"lay_on_hands", "avatar_of_light",
+]
+
+var engine: CombatEngine
+var dice: Dice
+
+# Action economy for the current player turn.
+var _action_used := false
+var _bonus_used := false
+var _turn_effect := ""
+var _last_attacker: Combatant = null
+
+# Target selection state.
+var _selecting_target := false
+var _pending_action: Dictionary = {}  # {"kind": "attack"|"ability"|"spell", "data": Resource}
+
+# What to resume after the trauma modal closes.
+var _resume_after_trauma := ""  # "" | "enemy_loop" | "auto_end"
+
+# --- UI node refs -----------------------------------------------------------
+var _enemy_row: HBoxContainer
+var _log: RichTextLabel
+var _player_hp_bar: ProgressBar
+var _resolve_bar: ProgressBar
+var _resolve_state_label: Label
+var _slots_label: Label
+var _player_status_label: Label
+var _player_name_label: Label
+var _turn_hint: Label
+var _btn_attack: Button
+var _btn_abilities: Button
+var _btn_spells: Button
+var _btn_items: Button
+var _btn_end: Button
+var _popup_panel: PanelContainer
+var _popup_list: VBoxContainer
+var _trauma_layer: Control
+var _result_layer: Control
+
+
+func _ready() -> void:
+	theme = UITheme.build()
+	_debug_boot_if_needed()
+	_build_ui()
+	_start_combat()
+
+
+# --- Boot -------------------------------------------------------------------
+
+func _debug_boot_if_needed() -> void:
+	if RunState.class_id != "":
+		return
+	# Running the scene directly (F6/CLI): start a default Paladin vs a Goblin.
+	var sb := StatBlock.new()
+	sb.strength = 6
+	sb.dexterity = 2
+	sb.endurance = 6
+	sb.arcana = 4
+	sb.resolve = 7
+	RunState.start_run("paladin", sb)
+	RunState.consumables = ["health_potion", "bandage"]
+	var goblin: EnemyData = ContentDB.get_enemy("goblin_warrior")
+	var encounter: Array[EnemyData] = []
+	if goblin != null:
+		encounter.append(goblin)
+	RunState.pending_encounter = encounter
+	RunState.pending_node_type = "combat"
+
+
+func _start_combat() -> void:
+	dice = RunState.dice if RunState.dice != null else Dice.new()
+	var player := RunState.build_player_combatant()
+	var foes: Array[Combatant] = []
+	for data in RunState.pending_encounter:
+		foes.append(EncounterBuilder.enemy_to_combatant(data))
+	if foes.is_empty():
+		# Nothing to fight — fall back to a bare goblin so the scene still works.
+		var g: EnemyData = ContentDB.get_enemy("goblin_warrior")
+		if g != null:
+			foes.append(EncounterBuilder.enemy_to_combatant(g))
+	engine = CombatEngine.new()
+	engine.init(player, foes, dice)
+	engine.start_combat()
+	_print_log()
+	_rebuild_enemy_row()
+	_start_player_turn()
+
+
+# --- UI construction --------------------------------------------------------
+
+func _build_ui() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	var bg := ColorRect.new()
+	bg.color = UITheme.COLOR_BACKGROUND
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var root := VBoxContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.offset_left = 12
+	root.offset_top = 12
+	root.offset_right = -12
+	root.offset_bottom = -12
+	root.add_theme_constant_override("separation", 8)
+	add_child(root)
+
+	# Enemy row (top)
+	_enemy_row = HBoxContainer.new()
+	_enemy_row.custom_minimum_size = Vector2(0, 150)
+	_enemy_row.add_theme_constant_override("separation", 10)
+	_enemy_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(_enemy_row)
+
+	# Combat log (middle)
+	_log = RichTextLabel.new()
+	_log.scroll_following = true
+	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log.focus_mode = Control.FOCUS_NONE
+	root.add_child(_log)
+
+	_turn_hint = Label.new()
+	_turn_hint.text = ""
+	_turn_hint.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
+	root.add_child(_turn_hint)
+
+	# Player panel (bottom)
+	var player_panel := PanelContainer.new()
+	player_panel.custom_minimum_size = Vector2(0, 120)
+	root.add_child(player_panel)
+
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 4)
+	player_panel.add_child(pv)
+
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 12)
+	pv.add_child(top_row)
+
+	_player_name_label = Label.new()
+	_player_name_label.text = "Hero"
+	top_row.add_child(_player_name_label)
+
+	_slots_label = Label.new()
+	top_row.add_child(_slots_label)
+
+	_player_status_label = Label.new()
+	_player_status_label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
+	top_row.add_child(_player_status_label)
+
+	_player_hp_bar = _make_bar()
+	pv.add_child(_player_hp_bar)
+
+	var res_row := HBoxContainer.new()
+	res_row.add_theme_constant_override("separation", 8)
+	pv.add_child(res_row)
+	_resolve_bar = _make_bar()
+	_resolve_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UITheme.style_resolve_bar(_resolve_bar)
+	res_row.add_child(_resolve_bar)
+	_resolve_state_label = Label.new()
+	_resolve_state_label.custom_minimum_size = Vector2(110, 0)
+	res_row.add_child(_resolve_state_label)
+
+	# Action buttons
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	pv.add_child(actions)
+	_btn_attack = _make_action_button(actions, "Attack", _on_attack_pressed)
+	_btn_abilities = _make_action_button(actions, "Abilities", _on_abilities_pressed)
+	_btn_spells = _make_action_button(actions, "Spells", _on_spells_pressed)
+	_btn_items = _make_action_button(actions, "Items", _on_items_pressed)
+	_btn_end = _make_action_button(actions, "End Turn", _on_end_turn_pressed)
+
+	# Popup list (abilities/spells/items) — hidden by default.
+	_popup_panel = PanelContainer.new()
+	_popup_panel.visible = false
+	_popup_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_popup_panel.offset_top = -360
+	_popup_panel.offset_bottom = -150
+	_popup_panel.offset_left = -260
+	_popup_panel.offset_right = 260
+	add_child(_popup_panel)
+	var popup_scroll := ScrollContainer.new()
+	_popup_panel.add_child(popup_scroll)
+	_popup_list = VBoxContainer.new()
+	_popup_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	popup_scroll.add_child(_popup_list)
+
+	_trauma_layer = null
+	_result_layer = null
+
+
+func _make_bar() -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 20)
+	bar.show_percentage = false
+	return bar
+
+
+func _make_action_button(parent: Container, label: String, handler: Callable) -> Button:
+	var b := Button.new()
+	b.text = label
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(handler)
+	parent.add_child(b)
+	return b
+
+
+func _rebuild_enemy_row() -> void:
+	for child in _enemy_row.get_children():
+		child.queue_free()
+	for enemy in engine.enemies:
+		_enemy_row.add_child(_make_enemy_panel(enemy))
+
+
+func _make_enemy_panel(enemy: Combatant) -> Control:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(190, 140)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.gui_input.connect(_on_enemy_panel_input.bind(enemy))
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	panel.add_child(v)
+
+	var portrait := ColorRect.new()
+	portrait.custom_minimum_size = Vector2(0, 46)
+	portrait.color = _tint_for(enemy)
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(portrait)
+
+	var name_label := Label.new()
+	name_label.text = enemy.display_name
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(name_label)
+
+	var hp_bar := _make_bar()
+	hp_bar.max_value = enemy.max_hp
+	hp_bar.value = enemy.hp
+	v.add_child(hp_bar)
+
+	var hp_label := Label.new()
+	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_label.text = "%d / %d HP" % [enemy.hp, enemy.max_hp]
+	v.add_child(hp_label)
+
+	var status_label := Label.new()
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
+	status_label.text = _status_text(enemy)
+	v.add_child(status_label)
+
+	if not enemy.is_alive():
+		panel.modulate = Color(0.45, 0.45, 0.45)
+		name_label.text += " (slain)"
+	return panel
+
+
+func _tint_for(enemy: Combatant) -> Color:
+	if enemy.enemy_data != null and enemy.enemy_data.is_boss:
+		return BOSS_TINT
+	var cat := "" if enemy.enemy_data == null else enemy.enemy_data.category
+	return CATEGORY_TINTS.get(cat, Color(0.3, 0.3, 0.3))
+
+
+func _status_text(c: Combatant) -> String:
+	var tags: Array[String] = []
+	for status in c.statuses:
+		var v = c.statuses[status]
+		if v is Dictionary and v.has("turns"):
+			tags.append("%s(%s)" % [status, v["turns"]])
+		else:
+			tags.append(str(status))
+	return " ".join(tags)
+
+
+# --- Refresh ----------------------------------------------------------------
+
+func _refresh() -> void:
+	_rebuild_enemy_row()
+
+	var p := engine.player
+	_player_name_label.text = "%s  —  %d / %d HP" % [_player_display_name(), p.hp, p.max_hp]
+	_player_hp_bar.max_value = p.max_hp
+	_player_hp_bar.value = p.hp
+
+	if p.resolve != null:
+		_resolve_bar.max_value = p.resolve.max_value
+		_resolve_bar.value = p.resolve.value
+		_resolve_state_label.text = "Resolve: %s" % p.resolve.state().capitalize()
+
+	var pips := ""
+	for i in p.max_slots:
+		pips += "●" if i < p.spell_slots else "○"
+	_slots_label.text = "Slots: %s" % pips
+
+	var statuses := _status_text(p)
+	_player_status_label.text = statuses if statuses != "" else ""
+
+	_refresh_action_buttons()
+
+
+func _player_display_name() -> String:
+	var cd: ClassData = ContentDB.get_class_data(RunState.class_id)
+	return cd.display_name if cd != null else "Hero"
+
+
+func _refresh_action_buttons() -> void:
+	var over := engine.is_over()
+	var reckless := _turn_effect == "reckless"
+	_btn_attack.disabled = over or _action_used
+	_btn_abilities.disabled = over or reckless or (_action_used and _bonus_used)
+	_btn_spells.disabled = over or reckless or _action_used or engine.player.known_spells.is_empty()
+	_btn_items.disabled = over or reckless or (_action_used and _bonus_used) or RunState.consumables.is_empty()
+	_btn_end.disabled = over
+
+
+func _print_log() -> void:
+	for line in engine.log_lines:
+		_log.append_text(line + "\n")
+
+
+func _hint(text: String) -> void:
+	_turn_hint.text = text
+
+
+# --- Player turn loop -------------------------------------------------------
+
+func _start_player_turn() -> void:
+	var result := engine.begin_turn()
+	_print_log()
+	_turn_effect = str(result.get("effect", ""))
+	_action_used = false
+	_bonus_used = false
+	_selecting_target = false
+	_pending_action = {}
+
+	# Enforce threshold effects the engine reports but leaves to the UI.
+	match _turn_effect:
+		"trembling":
+			_bonus_used = true
+			_log.append_text("[Trembling — no bonus action this turn.]\n")
+		"reckless":
+			_log.append_text("[Reckless — only basic attacks this turn.]\n")
+		"paranoid":
+			_log.append_text("[Paranoid — attacks strike a random enemy.]\n")
+		"frenzied":
+			_log.append_text("[Frenzied — attacks strike a random enemy.]\n")
+		"fixated":
+			_log.append_text("[Fixated — must target the last enemy to strike you.]\n")
+
+	_refresh()
+
+	if not engine.player.is_alive():
+		_finish_combat()
+		return
+
+	if engine.pending_trauma:
+		_resume_after_trauma = "auto_end" if result.get("skip", false) else ""
+		_show_trauma_modal()
+		return
+
+	if result.get("skip", false):
+		# Frozen or catatonic — the turn is lost.
+		_log.append_text("[Turn skipped.]\n")
+		call_deferred("_on_end_turn_pressed")
+		return
+
+	_hint("Your turn.")
+
+
+func _on_end_turn_pressed() -> void:
+	if engine.is_over():
+		return
+	_close_popup()
+	_selecting_target = false
+	_pending_action = {}
+	engine.end_turn()
+	_run_enemy_turns()
+
+
+func _run_enemy_turns() -> void:
+	while not engine.is_over() and engine.current_actor() != engine.player:
+		var actor := engine.current_actor()
+		var t := engine.begin_turn()
+		_print_log()
+		if not t.get("skip", false):
+			engine.enemy_take_turn()
+			_last_attacker = actor
+			_print_log()
+		engine.end_turn()
+		_refresh()
+		if engine.pending_trauma:
+			_resume_after_trauma = "enemy_loop"
+			_show_trauma_modal()
+			return
+	if engine.is_over():
+		_finish_combat()
+	else:
+		_start_player_turn()
+
+
+# --- Actions ----------------------------------------------------------------
+
+func _on_attack_pressed() -> void:
+	if _action_used:
+		return
+	_close_popup()
+	_begin_target_selection({"kind": "attack"})
+
+
+func _on_abilities_pressed() -> void:
+	_open_popup("Abilities", _ability_entries())
+
+
+func _on_spells_pressed() -> void:
+	_open_popup("Spells", _spell_entries())
+
+
+func _on_items_pressed() -> void:
+	_open_popup("Items", _item_entries())
+
+
+func _ability_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for a in engine.player.abilities:
+		if a.is_passive:
+			continue
+		var cost_bits: Array[String] = []
+		if a.slot_cost > 0:
+			cost_bits.append("%d slot%s" % [a.slot_cost, "s" if a.slot_cost > 1 else ""])
+		cost_bits.append("bonus action" if a.is_bonus_action else "action")
+		var label := "%s (%s)" % [a.display_name, ", ".join(cost_bits)]
+		var reason := _ability_block_reason(a)
+		entries.append({"label": label, "disabled": reason != "", "reason": reason,
+			"callback": _choose_ability.bind(a)})
+	if entries.is_empty():
+		entries.append({"label": "No abilities known", "disabled": true, "reason": "", "callback": Callable()})
+	return entries
+
+
+func _ability_block_reason(a: AbilityData) -> String:
+	if a.level_req > RunState.level:
+		return "requires level %d" % a.level_req
+	if a.once_per_combat and a.id in engine.player.used_once_abilities:
+		return "already used"
+	if a.slot_cost > engine.player.spell_slots:
+		return "not enough slots"
+	if a.is_bonus_action and _bonus_used:
+		return "bonus action spent"
+	if not a.is_bonus_action and _action_used:
+		return "action spent"
+	return ""
+
+
+func _spell_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for s in engine.player.known_spells:
+		var reason := ""
+		if s.slot_cost > engine.player.spell_slots:
+			reason = "not enough slots"
+		elif _action_used:
+			reason = "action spent"
+		var label := "%s (%d slot%s, action)" % [s.display_name, s.slot_cost, "s" if s.slot_cost > 1 else ""]
+		entries.append({"label": label, "disabled": reason != "", "reason": reason,
+			"callback": _choose_spell.bind(s)})
+	if entries.is_empty():
+		entries.append({"label": "No spells known", "disabled": true, "reason": "", "callback": Callable()})
+	return entries
+
+
+func _item_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for item_id in RunState.consumables:
+		var c: ConsumableData = ContentDB.get_consumable(item_id)
+		if c == null:
+			continue
+		var reason := ""
+		if c.is_bonus_action and _bonus_used:
+			reason = "bonus action spent"
+		elif not c.is_bonus_action and _action_used:
+			reason = "action spent"
+		var label := "%s (%s)" % [c.display_name, "bonus action" if c.is_bonus_action else "action"]
+		entries.append({"label": label, "disabled": reason != "", "reason": reason,
+			"callback": _use_item.bind(c)})
+	if entries.is_empty():
+		entries.append({"label": "No items carried", "disabled": true, "reason": "", "callback": Callable()})
+	return entries
+
+
+func _open_popup(title: String, entries: Array[Dictionary]) -> void:
+	for child in _popup_list.get_children():
+		child.queue_free()
+	var title_label := Label.new()
+	title_label.text = title
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_popup_list.add_child(title_label)
+	for e in entries:
+		var b := Button.new()
+		var text: String = e["label"]
+		if e["disabled"] and e["reason"] != "":
+			text += " — " + e["reason"]
+		b.text = text
+		b.disabled = e["disabled"]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not e["disabled"] and e["callback"] is Callable and e["callback"].is_valid():
+			b.pressed.connect(e["callback"])
+		_popup_list.add_child(b)
+	var close := Button.new()
+	close.text = "Close"
+	close.pressed.connect(_close_popup)
+	_popup_list.add_child(close)
+	_popup_panel.visible = true
+
+
+func _close_popup() -> void:
+	_popup_panel.visible = false
+
+
+func _choose_ability(a: AbilityData) -> void:
+	_close_popup()
+	if a.effect_id in SELF_TARGET_EFFECTS:
+		_execute_ability(a, engine.player)
+	else:
+		_begin_target_selection({"kind": "ability", "data": a})
+
+
+func _choose_spell(s: SpellData) -> void:
+	_close_popup()
+	_begin_target_selection({"kind": "spell", "data": s})
+
+
+func _use_item(c: ConsumableData) -> void:
+	_close_popup()
+	engine.player_use_consumable(c)
+	RunState.consumables.erase(c.id)
+	if c.is_bonus_action:
+		_bonus_used = true
+	else:
+		_action_used = true
+	_after_player_action()
+
+
+# --- Targeting --------------------------------------------------------------
+
+func _begin_target_selection(action: Dictionary) -> void:
+	_pending_action = action
+	_selecting_target = true
+	_hint("Choose a target — click an enemy panel.")
+
+
+func _on_enemy_panel_input(event: InputEvent, enemy: Combatant) -> void:
+	if not _selecting_target:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_target_chosen(enemy)
+
+
+func _target_chosen(enemy: Combatant) -> void:
+	if not enemy.is_alive():
+		_hint("That enemy is already slain — pick another.")
+		return
+	_selecting_target = false
+	var target := _apply_target_overrides(enemy)
+	var action := _pending_action
+	_pending_action = {}
+	match action.get("kind", ""):
+		"attack":
+			engine.player_attack(target)
+			_action_used = true
+			_after_player_action()
+		"ability":
+			_execute_ability(action["data"], target)
+		"spell":
+			engine.player_cast(action["data"], target)
+			_action_used = true
+			_after_player_action()
+
+
+## Honours threshold effects that override targeting. Returns the actual target.
+func _apply_target_overrides(chosen: Combatant) -> Combatant:
+	match _turn_effect:
+		"paranoid", "frenzied":
+			var living: Array[Combatant] = []
+			for e in engine.enemies:
+				if e.is_alive():
+					living.append(e)
+			if not living.is_empty():
+				var t: Combatant = dice.pick(living)
+				if t != chosen:
+					_log.append_text("[%s — the blow lands on %s instead.]\n" % [_turn_effect.capitalize(), t.display_name])
+				return t
+		"fixated":
+			if _last_attacker != null and _last_attacker.is_alive() and _last_attacker != chosen:
+				_log.append_text("[Fixated — forced to target %s.]\n" % _last_attacker.display_name)
+				return _last_attacker
+	return chosen
+
+
+func _execute_ability(a: AbilityData, target: Combatant) -> void:
+	var slots_before := engine.player.spell_slots
+	engine.player_ability(a, target)
+	# The engine refuses (and logs) unaffordable/used abilities without acting;
+	# only consume the action if something actually happened.
+	var acted: bool = slots_before != engine.player.spell_slots \
+		or a.slot_cost == 0 or a.id in engine.player.used_once_abilities
+	if acted:
+		if a.is_bonus_action:
+			_bonus_used = true
+		else:
+			_action_used = true
+	_after_player_action()
+
+
+func _after_player_action() -> void:
+	_print_log()
+	_refresh()
+	_hint("")
+	if not engine.player.is_alive():
+		_finish_combat()
+		return
+	if engine.pending_trauma:
+		_resume_after_trauma = ""
+		_show_trauma_modal()
+		return
+	if engine.is_over():
+		_finish_combat()
+
+
+# --- Trauma modal -----------------------------------------------------------
+
+func _show_trauma_modal() -> void:
+	_close_popup()
+	_trauma_layer = _make_overlay()
+	var centre := _overlay_centre_box(_trauma_layer)
+
+	var title := Label.new()
+	title.text = "Your resolve shatters. A trauma takes hold — choose your scar."
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	centre.add_child(title)
+
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 12)
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	centre.add_child(cards)
+
+	for trauma in Trauma.pick_three(dice):
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(230, 200)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		card.add_child(cv)
+		var name_l := Label.new()
+		name_l.text = trauma["name"]
+		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_l.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
+		cv.add_child(name_l)
+		var neg := Label.new()
+		neg.text = "Curse: " + trauma["negative"]
+		neg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		neg.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cv.add_child(neg)
+		var pos := Label.new()
+		pos.text = "Boon: " + trauma["positive"]
+		pos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pos.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pos.add_theme_color_override("font_color", UITheme.COLOR_RESOLVE)
+		cv.add_child(pos)
+		var accept := Button.new()
+		accept.text = "Accept"
+		accept.pressed.connect(_on_trauma_chosen.bind(trauma["id"]))
+		cv.add_child(accept)
+		cards.add_child(card)
+
+
+func _on_trauma_chosen(id: String) -> void:
+	engine.resolve_trauma(id)
+	if not id in RunState.traumas:
+		RunState.traumas.append(id)
+	_print_log()
+	if _trauma_layer != null:
+		_trauma_layer.queue_free()
+		_trauma_layer = null
+	_refresh()
+	var resume := _resume_after_trauma
+	_resume_after_trauma = ""
+	match resume:
+		"enemy_loop":
+			_run_enemy_turns()
+		"auto_end":
+			_on_end_turn_pressed()
+		_:
+			if engine.is_over():
+				_finish_combat()
+
+
+# --- Combat end -------------------------------------------------------------
+
+func _finish_combat() -> void:
+	_refresh()
+	_selecting_target = false
+	if engine.player_won():
+		_show_victory()
+	else:
+		_show_defeat()
+
+
+func _sync_run_state() -> void:
+	RunState.hp = engine.player.hp
+	RunState.spell_slots = engine.player.spell_slots
+	for t in engine.player.traumas:
+		if not t in RunState.traumas:
+			RunState.traumas.append(t)
+
+
+func _show_victory() -> void:
+	_sync_run_state()
+	var gold := EncounterBuilder.gold_reward(dice, RunState.pending_node_type)
+	RunState.gold += gold
+
+	var xp := NODE_CLEAR_XP
+	for e in engine.enemies:
+		if e.enemy_data != null:
+			xp += e.enemy_data.xp
+	RunState.gain_xp(xp)
+
+	var drop_line := ""
+	if dice.range_int(1, 100) <= DROP_CHANCE_PERCENT:
+		drop_line = _roll_drop()
+
+	_result_layer = _make_overlay()
+	var centre := _overlay_centre_box(_result_layer)
+	var title := Label.new()
+	title.text = "Victory!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
+	centre.add_child(title)
+	var body := Label.new()
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.text = "Gold earned: %d\nXP earned: %d (level %d)" % [gold, xp, RunState.level]
+	if drop_line != "":
+		body.text += "\n" + drop_line
+	centre.add_child(body)
+	var cont := Button.new()
+	cont.text = "Continue"
+	cont.pressed.connect(_on_victory_continue)
+	centre.add_child(cont)
+
+
+func _roll_drop() -> String:
+	var pool: Array = []
+	for id in ContentDB.consumables:
+		pool.append({"kind": "consumable", "id": id})
+	for id in ContentDB.weapons:
+		pool.append({"kind": "weapon", "id": id})
+	if pool.is_empty():
+		return ""
+	var drop: Dictionary = dice.pick(pool)
+	if drop["kind"] == "consumable":
+		RunState.consumables.append(drop["id"])
+		var c: ConsumableData = ContentDB.get_consumable(drop["id"])
+		return "Found: %s" % (c.display_name if c != null else drop["id"])
+	else:
+		RunState.weapon_id = drop["id"]
+		var w: WeaponData = ContentDB.get_weapon(drop["id"])
+		return "Found and equipped: %s" % (w.display_name if w != null else drop["id"])
+
+
+func _on_victory_continue() -> void:
+	RunState.pending_encounter = []
+	if FileAccess.file_exists(MAP_SCENE):
+		RunState.goto_scene(MAP_SCENE)
+	elif FileAccess.file_exists(MENU_SCENE):
+		RunState.goto_scene(MENU_SCENE)
+	else:
+		print("Combat over — no map or menu scene yet; quitting.")
+		get_tree().quit()
+
+
+func _show_defeat() -> void:
+	_sync_run_state()
+	RunState.defeat = true
+	_result_layer = _make_overlay()
+	var centre := _overlay_centre_box(_result_layer)
+	var title := Label.new()
+	title.text = "You have fallen."
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
+	centre.add_child(title)
+	var cont := Button.new()
+	cont.text = "Continue"
+	cont.pressed.connect(_on_defeat_continue)
+	centre.add_child(cont)
+
+
+func _on_defeat_continue() -> void:
+	if FileAccess.file_exists(RUN_END_SCENE):
+		RunState.goto_scene(RUN_END_SCENE)
+	else:
+		print("Defeat — run_end scene not built yet; quitting.")
+		get_tree().quit()
+
+
+# --- Overlay helpers --------------------------------------------------------
+
+func _make_overlay() -> Control:
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	add_child(layer)
+	return layer
+
+
+func _overlay_centre_box(layer: Control) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	layer.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	panel.add_child(v)
+	return v

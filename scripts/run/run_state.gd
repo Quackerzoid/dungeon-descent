@@ -28,6 +28,9 @@ var map: Dictionary = {}
 var current_node_id: int = -1
 var chosen_abilities: Dictionary = {}
 var pending_choices: Array[int] = []
+var pending_encounter: Array[EnemyData] = []
+var pending_node_type: String = "combat"
+var defeat: bool = false
 
 
 ## Begins a new run: seeds dice, generates the floor-1 map, and derives the
