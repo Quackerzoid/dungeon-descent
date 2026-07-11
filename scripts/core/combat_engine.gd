@@ -301,6 +301,14 @@ func player_use_consumable(c: ConsumableData) -> void:
 				var dmg := dice.roll(c.dice_count, c.dice_sides) + c.flat
 				log_lines.append("%s hurls a bomb at %s!" % [player.display_name, target.display_name])
 				_deal_damage(player, target, dmg, "fire")
+		# TODO(scroll_elements): "Cast any known jab spell without consuming a
+		# spell slot." Wiring this properly needs the UI to open a spell-select
+		# popup restricted to slot_cost==1 spells and call player_cast() with
+		# the slot cost waived — player_use_consumable() here has no spell
+		# argument and no targeting context to do that itself. Left as an
+		# unimplemented effect_id (falls through to the default case below)
+		# until that popup flow exists; not wired to avoid a half-working
+		# consumable that silently no-ops on "cast".
 		_:
 			log_lines.append("Nothing happens.")
 

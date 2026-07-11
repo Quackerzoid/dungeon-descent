@@ -46,6 +46,7 @@ var _node_layer: Control
 var _sidebar: VBoxContainer
 var _node_buttons := {}  # node id -> Button
 var _node_positions := {}  # node id -> Vector2 (centre)
+var _level_up_layer: Control = null
 
 
 func _ready() -> void:
@@ -53,6 +54,7 @@ func _ready() -> void:
 	_debug_boot_if_needed()
 	_build_ui()
 	_refresh()
+	_advance_level_up_flow()
 
 
 # --- Boot ---------------------------------------------------------------
@@ -336,3 +338,142 @@ func _make_bar(max_value: int, value: int) -> ProgressBar:
 	bar.max_value = max(max_value, 1)
 	bar.value = value
 	return bar
+
+
+# --- Level-up modal (Task 18) ------------------------------------------------
+# Built as an overlay Control rather than a separate scene (scenes/level_up.tscn),
+# matching the trauma-modal pattern already used in combat_screen.gd for this
+# codebase. `RunState.pending_level_up` / `RunState.pending_choices` survive
+# the combat->map scene change (they live on the RunState autoload), so this
+# runs once per map load and drains them one card at a time.
+
+## Drives the level-up flow: first acknowledges any pending HP/slot gains,
+## then walks through each pending choice level (4/6) one at a time. Closes
+## the modal once both are empty.
+func _advance_level_up_flow() -> void:
+	if RunState.pending_level_up:
+		_show_level_summary_modal()
+		return
+	if not RunState.pending_choices.is_empty():
+		_show_choice_modal(RunState.pending_choices[0])
+		return
+	if _level_up_layer != null:
+		_level_up_layer.queue_free()
+		_level_up_layer = null
+
+
+func _show_level_summary_modal() -> void:
+	_clear_level_up_layer()
+	_level_up_layer = _make_modal_overlay()
+	var centre := _modal_centre_box(_level_up_layer)
+
+	var title := Label.new()
+	title.text = "Level %d!" % RunState.level
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
+	title.add_theme_font_size_override("font_size", 28)
+	centre.add_child(title)
+
+	var body := Label.new()
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var lines: Array[String] = []
+	lines.append("Max HP: %d (+%d)" % [RunState.max_hp, RunState.pending_level_up_hp_gain])
+	if RunState.pending_level_up_slot_gain > 0:
+		lines.append("Spell slots: %d (+%d)" % [RunState.max_slots, RunState.pending_level_up_slot_gain])
+	body.text = "\n".join(lines)
+	centre.add_child(body)
+
+	var cont := Button.new()
+	cont.text = "Continue"
+	cont.pressed.connect(_on_level_summary_ack)
+	centre.add_child(cont)
+
+
+func _on_level_summary_ack() -> void:
+	RunState.pending_level_up = false
+	RunState.pending_level_up_hp_gain = 0
+	RunState.pending_level_up_slot_gain = 0
+	_advance_level_up_flow()
+
+
+func _show_choice_modal(level_num: int) -> void:
+	_clear_level_up_layer()
+	_level_up_layer = _make_modal_overlay()
+	var centre := _modal_centre_box(_level_up_layer)
+
+	var title := Label.new()
+	title.text = "Level %d — choose your path" % level_num
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
+	centre.add_child(title)
+
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 12)
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	centre.add_child(cards)
+
+	var options: Array = RunState.choice_options_for(level_num)
+	for ability_id in options:
+		var a: AbilityData = ContentDB.get_ability(ability_id)
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(230, 180)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		card.add_child(cv)
+		var name_l := Label.new()
+		name_l.text = a.display_name if a != null else ability_id
+		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_l.add_theme_color_override("font_color", UITheme.COLOR_ACCENT_BRIGHT)
+		cv.add_child(name_l)
+		var desc := Label.new()
+		desc.text = a.description if a != null else ""
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cv.add_child(desc)
+		var pick := Button.new()
+		pick.text = "Choose"
+		pick.pressed.connect(_on_choice_picked.bind(level_num, ability_id))
+		cv.add_child(pick)
+		cards.add_child(card)
+
+	if options.is_empty():
+		# Class has no ability data for this choice level (content gap) —
+		# don't hard-lock the run: drop the pending choice and move on.
+		push_warning("MapView: no choice options for level %d; skipping." % level_num)
+		RunState.pending_choices.erase(level_num)
+		_advance_level_up_flow()
+
+
+func _on_choice_picked(level_num: int, ability_id: String) -> void:
+	RunState.chosen_abilities[str(level_num)] = ability_id
+	RunState.pending_choices.erase(level_num)
+	_advance_level_up_flow()
+
+
+func _clear_level_up_layer() -> void:
+	if _level_up_layer != null:
+		_level_up_layer.queue_free()
+		_level_up_layer = null
+
+
+func _make_modal_overlay() -> Control:
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	add_child(layer)
+	return layer
+
+
+func _modal_centre_box(layer: Control) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	layer.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	panel.add_child(v)
+	return v

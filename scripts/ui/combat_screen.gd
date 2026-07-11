@@ -748,6 +748,7 @@ func _show_victory() -> void:
 		if e.enemy_data != null:
 			xp += e.enemy_data.xp
 	RunState.gain_xp(xp)
+	RunState.kills += engine.enemies.size()
 
 	var drop_line := ""
 	if dice.range_int(1, 100) <= DROP_CHANCE_PERCENT:
@@ -793,6 +794,14 @@ func _roll_drop() -> String:
 
 func _on_victory_continue() -> void:
 	RunState.pending_encounter = []
+	if RunState.pending_node_type == "boss":
+		RunState.victory = true
+		if FileAccess.file_exists(RUN_END_SCENE):
+			RunState.goto_scene(RUN_END_SCENE)
+		else:
+			print("Boss defeated — run_end scene not built yet; quitting.")
+			get_tree().quit()
+		return
 	if FileAccess.file_exists(MAP_SCENE):
 		RunState.goto_scene(MAP_SCENE)
 	elif FileAccess.file_exists(MENU_SCENE):

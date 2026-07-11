@@ -34,6 +34,16 @@ var pending_choices: Array[int] = []
 var pending_encounter: Array[EnemyData] = []
 var pending_node_type: String = "combat"
 var defeat: bool = false
+var victory: bool = false
+var kills: int = 0
+
+## Level-up state that survives the scene change from combat back to the map.
+## `pending_choices` (above) already tracks which choice levels (4/6) were
+## crossed and still need a card picked; these track the aggregate HP/slot
+## gains from level-ups not yet acknowledged by the player via the modal.
+var pending_level_up: bool = false
+var pending_level_up_hp_gain: int = 0
+var pending_level_up_slot_gain: int = 0
 
 
 ## Begins a new run: seeds dice, generates the floor-1 map, and derives the
@@ -52,6 +62,12 @@ func start_run(new_class_id: String, allocated_stats: StatBlock, seed_value: int
 	pending_choices = []
 	current_node_id = -1
 	visited_node_ids = []
+	kills = 0
+	defeat = false
+	victory = false
+	pending_level_up = false
+	pending_level_up_hp_gain = 0
+	pending_level_up_slot_gain = 0
 
 	var class_data: ClassData = ContentDB.get_class_data(class_id)
 
@@ -132,7 +148,12 @@ func gain_xp(n: int) -> bool:
 	var end_stat := stats.endurance if stats != null else 0
 	var class_data: ClassData = ContentDB.get_class_data(class_id)
 	var slot_levels: Array = class_data.slot_levels if class_data != null else []
-	var choice_levels: Array = class_data.choice_levels.keys() if class_data != null else []
+	# choice_levels keys come back as Strings ("4", "6") from .tres serialisation;
+	# Progression.apply_xp compares against int level numbers, so cast them.
+	var choice_levels: Array = []
+	if class_data != null:
+		for key in class_data.choice_levels.keys():
+			choice_levels.append(int(key))
 
 	var result := Progression.apply_xp(level, xp, n, end_stat, slot_levels, choice_levels)
 
@@ -143,10 +164,62 @@ func gain_xp(n: int) -> bool:
 		hp += result["hp_gain"]
 		max_slots += result["slot_gain"]
 		spell_slots += result["slot_gain"]
+		pending_level_up = true
+		pending_level_up_hp_gain += result["hp_gain"]
+		pending_level_up_slot_gain += result["slot_gain"]
 		for lvl in result["pending_choices"]:
 			pending_choices.append(lvl)
 
 	return result["levelled"]
+
+
+## Returns the two choice ability ids for `level_num` (choice_levels keys are
+## Strings from .tres serialisation), or an empty array if none/unknown.
+func choice_options_for(level_num: int) -> Array:
+	var class_data: ClassData = ContentDB.get_class_data(class_id)
+	if class_data == null:
+		return []
+	var key := str(level_num)
+	if class_data.choice_levels.has(key):
+		return class_data.choice_levels[key]
+	return []
+
+
+## Clears all run-scoped state back to defaults, ready for a fresh run from
+## the main menu.
+func reset() -> void:
+	seed = -1
+	dice = null
+	pending_seed = -1
+	character_name = "Adventurer"
+	class_id = ""
+	stats = null
+	level = 1
+	xp = 0
+	max_hp = 1
+	hp = 1
+	resolve = null
+	gold = 0
+	weapon_id = ""
+	armour_id = ""
+	has_shield = false
+	consumables = []
+	spell_slots = 0
+	max_slots = 0
+	traumas = []
+	map = {}
+	current_node_id = -1
+	visited_node_ids = []
+	chosen_abilities = {}
+	pending_choices = []
+	pending_encounter = []
+	pending_node_type = "combat"
+	defeat = false
+	victory = false
+	kills = 0
+	pending_level_up = false
+	pending_level_up_hp_gain = 0
+	pending_level_up_slot_gain = 0
 
 
 func xp_needed(level_num: int) -> int:
